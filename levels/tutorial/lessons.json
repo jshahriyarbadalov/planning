@@ -1,0 +1,87 @@
+{
+  "_about": "Обучение: 5 уроков, по одному понятию. level — уровень в формате игры; steps — карточки наставника по порядку: target — на что указывает карточка (plan, tray, wishes, room:<номер>, entrance, riser, window:<номер>), text — ключ текста в data/texts/tutorial_<язык>.json, wait — чего ждать вместо кнопки «Дальше» (win — победы). Новые типы условий в кампании объясняет одна карточка intro_<тип> при первом появлении.",
+  "lessons": [
+    {
+      "id": "fill",
+      "level": {
+        "plan": ["...", "..."],
+        "entrance": {"x": 0, "y": 0, "side": "W"},
+        "windows": [{"x": 2, "y": 0, "side": "E"}],
+        "rooms": [{"type": "hall", "w": 1, "h": 2}, {"type": "living", "w": 2, "h": 2}],
+        "conditions": [],
+        "solution": [{"x": 0, "y": 0, "rot": 0}, {"x": 1, "y": 0, "rot": 0}],
+        "seed": 1, "meta": {"tutorial": 1}
+      },
+      "steps": [
+        {"target": "plan", "text": "tut_plan"},
+        {"target": "tray", "text": "tut_drag"},
+        {"target": "plan", "text": "tut_fill", "wait": "win"}
+      ]
+    },
+    {
+      "id": "rotate",
+      "level": {
+        "plan": ["...."],
+        "entrance": {"x": 0, "y": 0, "side": "W"},
+        "windows": [{"x": 3, "y": 0, "side": "E"}],
+        "rooms": [{"type": "hall", "w": 1, "h": 1}, {"type": "corridor", "w": 1, "h": 3}],
+        "conditions": [],
+        "solution": [{"x": 0, "y": 0, "rot": 0}, {"x": 1, "y": 0, "rot": 1}],
+        "seed": 2, "meta": {"tutorial": 2}
+      },
+      "steps": [
+        {"target": "room:1", "text": "tut_rotate", "wait": "win"}
+      ]
+    },
+    {
+      "id": "window",
+      "level": {
+        "plan": ["....", "....", "...."],
+        "entrance": {"x": 0, "y": 1, "side": "W"},
+        "windows": [{"x": 2, "y": 0, "side": "N"}],
+        "rooms": [{"type": "hall", "w": 1, "h": 3}, {"type": "kitchen", "w": 3, "h": 2}, {"type": "bathroom", "w": 3, "h": 1}],
+        "conditions": [{"type": "window", "room": 1}],
+        "solution": [{"x": 0, "y": 0, "rot": 0}, {"x": 1, "y": 0, "rot": 0}, {"x": 1, "y": 2, "rot": 0}],
+        "seed": 3, "meta": {"tutorial": 3}
+      },
+      "steps": [
+        {"target": "wishes", "text": "tut_wishes"},
+        {"target": "window:0", "text": "tut_window", "wait": "win"}
+      ]
+    },
+    {
+      "id": "entrance",
+      "level": {
+        "plan": ["....", "....", "...."],
+        "entrance": {"x": 3, "y": 2, "side": "E"},
+        "windows": [{"x": 0, "y": 0, "side": "N"}],
+        "rooms": [{"type": "hall", "w": 2, "h": 1}, {"type": "living", "w": 2, "h": 3}, {"type": "kitchen", "w": 2, "h": 2}],
+        "conditions": [{"type": "entrance", "room": 0}, {"type": "window", "room": 1}],
+        "solution": [{"x": 2, "y": 2, "rot": 0}, {"x": 0, "y": 0, "rot": 0}, {"x": 2, "y": 0, "rot": 0}],
+        "seed": 4, "meta": {"tutorial": 4}
+      },
+      "steps": [
+        {"target": "entrance", "text": "tut_entrance", "wait": "win"}
+      ]
+    },
+    {
+      "id": "riser",
+      "level": {
+        "plan": ["....", ".R..", "...."],
+        "entrance": {"x": 0, "y": 2, "side": "W"},
+        "windows": [{"x": 3, "y": 0, "side": "N"}, {"x": 3, "y": 2, "side": "S"}],
+        "rooms": [
+          {"type": "bathroom", "w": 2, "h": 1}, {"type": "hall", "w": 1, "h": 2},
+          {"type": "living", "w": 3, "h": 1}, {"type": "kitchen", "w": 2, "h": 2}
+        ],
+        "conditions": [{"type": "riser", "room": 0}, {"type": "entrance", "room": 1}, {"type": "window", "room": 3}],
+        "solution": [{"x": 0, "y": 0, "rot": 0}, {"x": 0, "y": 1, "rot": 0}, {"x": 1, "y": 2, "rot": 0}, {"x": 2, "y": 0, "rot": 0}],
+        "seed": 5, "meta": {"tutorial": 5}
+      },
+      "steps": [
+        {"target": "riser", "text": "tut_riser", "wait": "win"},
+        {"target": "plan", "text": "tut_done"}
+      ]
+    }
+  ]
+}
