@@ -11,7 +11,11 @@
 ##   {"type": "far",          "room": i, "between": n} — от комнаты со входом до этой
 ##                                                       минимум n комнат между ними;
 ##   {"type": "avoid",        "room": i, "via": x}  — от входа до комнаты можно дойти,
-##                                                    не заходя в комнату x.
+##                                                    не заходя в комнату x;
+##   {"type": "wet",          "a": i, "b": j}       — «мокрые зоны вместе»: обе комнаты
+##                                                    у стояка и с общей стеной.
+## Необязательное поле "client": 0 или 1 — чьё это желание (боссы «два клиента»);
+## на проверку не влияет.
 ## Двери не рисуются: соседние комнаты (общая стена ≥ 1 клетки) связаны.
 ## Условие с комнатой из лотка не выполнено.
 extends RefCounted
@@ -23,7 +27,7 @@ const PlanLevel = preload("res://game/logic/plan_level.gd")
 const ROOM_KEYS := {
 	"window": ["room"], "entrance": ["room"], "riser": ["room"], "sun": ["room"],
 	"adjacent": ["a", "b"], "not_adjacent": ["a", "b"],
-	"far": ["room"], "avoid": ["room", "via"],
+	"far": ["room"], "avoid": ["room", "via"], "wet": ["a", "b"],
 }
 
 
@@ -40,7 +44,7 @@ static func check_format(lv, c: Dictionary) -> String:
 			return "%s: нет комнаты %d" % [t, r]
 	if t == "far" and int(c.get("between", -1)) < 0:
 		return "far: нужно поле between ≥ 0"
-	if (t == "adjacent" or t == "not_adjacent") and int(c["a"]) == int(c["b"]):
+	if (t == "adjacent" or t == "not_adjacent" or t == "wet") and int(c["a"]) == int(c["b"]):
 		return "%s: комната сама с собой" % t
 	return ""
 
@@ -157,15 +161,13 @@ static func _check(lv, c: Dictionary, owner: PackedInt32Array, placed: PackedByt
 		"entrance":
 			return ent >= 0 and ent == int(c["room"])
 		"riser":
-			var r := int(c["room"])
-			for i in lv.cells.size():
-				if lv.cells[i] != PlanLevel.RISER:
-					continue
-				for d in 4:
-					var j := Grid.neighbor(lv.w, lv.h, i, d)
-					if j >= 0 and owner[j] == r:
-						return true
-			return false
+			return _touches_riser(lv, owner, int(c["room"]))
+		"wet":
+			var a := int(c["a"])
+			var b := int(c["b"])
+			if placed[a] == 0 or placed[b] == 0:
+				return false
+			return adj[a * placed.size() + b] == 1 and _touches_riser(lv, owner, a) and _touches_riser(lv, owner, b)
 		"adjacent", "not_adjacent":
 			var a := int(c["a"])
 			var b := int(c["b"])
@@ -186,6 +188,17 @@ static func _check(lv, c: Dictionary, owner: PackedInt32Array, placed: PackedByt
 				return false
 			var dist := _bfs(adj, ent, x)
 			return dist[r] >= 0
+	return false
+
+
+static func _touches_riser(lv, owner: PackedInt32Array, r: int) -> bool:
+	for i in lv.cells.size():
+		if lv.cells[i] != PlanLevel.RISER:
+			continue
+		for d in 4:
+			var j := Grid.neighbor(lv.w, lv.h, i, d)
+			if j >= 0 and owner[j] == r:
+				return true
 	return false
 
 

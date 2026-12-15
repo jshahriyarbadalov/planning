@@ -4,129 +4,667 @@
     {
       "name": "1. Кухне нужно солнечное окно (4×3)",
       "level": {
-        "plan": ["....", "....", "...."],
-        "entrance": {"x": 0, "y": 1, "side": "W"},
-        "windows": [{"x": 2, "y": 0, "side": "N"}, {"x": 3, "y": 2, "side": "E"}],
+        "plan": [
+          "....",
+          "....",
+          "...."
+        ],
+        "entrance": {
+          "x": 0,
+          "y": 1,
+          "side": "W"
+        },
+        "windows": [
+          {
+            "x": 2,
+            "y": 0,
+            "side": "N"
+          },
+          {
+            "x": 3,
+            "y": 2,
+            "side": "E"
+          }
+        ],
         "sun": "N",
         "rooms": [
-          {"type": "hall", "w": 1, "h": 3},
-          {"type": "kitchen", "w": 3, "h": 2},
-          {"type": "bathroom", "w": 3, "h": 1}
+          {
+            "type": "hall",
+            "w": 1,
+            "h": 3
+          },
+          {
+            "type": "kitchen",
+            "w": 3,
+            "h": 2
+          },
+          {
+            "type": "bathroom",
+            "w": 3,
+            "h": 1
+          }
         ],
         "conditions": [
-          {"type": "entrance", "room": 0},
-          {"type": "window", "room": 1},
-          {"type": "sun", "room": 1},
-          {"type": "adjacent", "a": 1, "b": 2}
+          {
+            "type": "entrance",
+            "room": 0
+          },
+          {
+            "type": "window",
+            "room": 1
+          },
+          {
+            "type": "sun",
+            "room": 1
+          },
+          {
+            "type": "adjacent",
+            "a": 1,
+            "b": 2
+          }
         ],
-        "solution": [{"x": 0, "y": 0, "rot": 0}, {"x": 1, "y": 0, "rot": 0}, {"x": 1, "y": 2, "rot": 0}],
+        "solution": [
+          {
+            "x": 0,
+            "y": 0,
+            "rot": 0
+          },
+          {
+            "x": 1,
+            "y": 0,
+            "rot": 0
+          },
+          {
+            "x": 1,
+            "y": 2,
+            "rot": 0
+          }
+        ],
         "seed": 1
       },
       "traps": {
-        "kitchen_down": [{"x": 0, "y": 0, "rot": 0}, {"x": 1, "y": 1, "rot": 0}, {"x": 1, "y": 0, "rot": 0}]
+        "kitchen_down": [
+          {
+            "x": 0,
+            "y": 0,
+            "rot": 0
+          },
+          {
+            "x": 1,
+            "y": 1,
+            "rot": 0
+          },
+          {
+            "x": 1,
+            "y": 0,
+            "rot": 0
+          }
+        ]
       },
-      "trap_expect": {"kitchen_down": {"full": true, "win": false, "conds": [true, true, false, true]}},
+      "trap_expect": {
+        "kitchen_down": {
+          "full": true,
+          "win": false,
+          "conds": [
+            true,
+            true,
+            false,
+            true
+          ]
+        }
+      },
       "checks": [
-        {"layout": "solution", "cond": {"type": "window", "room": 0}, "expect": false},
-        {"layout": "solution", "cond": {"type": "entrance", "room": 1}, "expect": false},
-        {"layout": "kitchen_down", "cond": {"type": "window", "room": 1}, "expect": true},
-        {"layout": "kitchen_down", "cond": {"type": "sun", "room": 1}, "expect": false},
-        {"layout": "solution", "cond": {"type": "not_adjacent", "a": 0, "b": 2}, "expect": false}
+        {
+          "layout": "solution",
+          "cond": {
+            "type": "window",
+            "room": 0
+          },
+          "expect": false
+        },
+        {
+          "layout": "solution",
+          "cond": {
+            "type": "entrance",
+            "room": 1
+          },
+          "expect": false
+        },
+        {
+          "layout": "kitchen_down",
+          "cond": {
+            "type": "window",
+            "room": 1
+          },
+          "expect": true
+        },
+        {
+          "layout": "kitchen_down",
+          "cond": {
+            "type": "sun",
+            "room": 1
+          },
+          "expect": false
+        },
+        {
+          "layout": "solution",
+          "cond": {
+            "type": "not_adjacent",
+            "a": 0,
+            "b": 2
+          },
+          "expect": false
+        }
       ]
     },
     {
       "name": "2. Стояк, колонна, Г-образный контур (5×4)",
       "level": {
-        "plan": ["...--", ".....", ".R...", "....."],
-        "entrance": {"x": 4, "y": 1, "side": "E"},
-        "windows": [{"x": 0, "y": 0, "side": "N"}, {"x": 3, "y": 3, "side": "S"}],
+        "plan": [
+          "...--",
+          ".....",
+          ".R...",
+          "....."
+        ],
+        "entrance": {
+          "x": 4,
+          "y": 1,
+          "side": "E"
+        },
+        "windows": [
+          {
+            "x": 0,
+            "y": 0,
+            "side": "N"
+          },
+          {
+            "x": 3,
+            "y": 3,
+            "side": "S"
+          }
+        ],
         "sun": "S",
         "rooms": [
-          {"type": "hall", "w": 2, "h": 1},
-          {"type": "kitchen", "w": 3, "h": 2},
-          {"type": "bathroom", "w": 2, "h": 1},
-          {"type": "storage", "w": 1, "h": 1},
-          {"type": "bedroom", "w": 3, "h": 2}
+          {
+            "type": "hall",
+            "w": 2,
+            "h": 1
+          },
+          {
+            "type": "kitchen",
+            "w": 3,
+            "h": 2
+          },
+          {
+            "type": "bathroom",
+            "w": 2,
+            "h": 1
+          },
+          {
+            "type": "storage",
+            "w": 1,
+            "h": 1
+          },
+          {
+            "type": "bedroom",
+            "w": 3,
+            "h": 2
+          }
         ],
         "conditions": [
-          {"type": "entrance", "room": 0},
-          {"type": "riser", "room": 2},
-          {"type": "not_adjacent", "a": 1, "b": 2},
-          {"type": "sun", "room": 4},
-          {"type": "far", "room": 2, "between": 1},
-          {"type": "avoid", "room": 2, "via": 1}
+          {
+            "type": "entrance",
+            "room": 0
+          },
+          {
+            "type": "riser",
+            "room": 2
+          },
+          {
+            "type": "not_adjacent",
+            "a": 1,
+            "b": 2
+          },
+          {
+            "type": "sun",
+            "room": 4
+          },
+          {
+            "type": "far",
+            "room": 2,
+            "between": 1
+          },
+          {
+            "type": "avoid",
+            "room": 2,
+            "via": 1
+          }
         ],
         "solution": [
-          {"x": 3, "y": 1, "rot": 0}, {"x": 0, "y": 0, "rot": 0}, {"x": 0, "y": 3, "rot": 0},
-          {"x": 0, "y": 2, "rot": 0}, {"x": 2, "y": 2, "rot": 0}
+          {
+            "x": 3,
+            "y": 1,
+            "rot": 0
+          },
+          {
+            "x": 0,
+            "y": 0,
+            "rot": 0
+          },
+          {
+            "x": 0,
+            "y": 3,
+            "rot": 0
+          },
+          {
+            "x": 0,
+            "y": 2,
+            "rot": 0
+          },
+          {
+            "x": 2,
+            "y": 2,
+            "rot": 0
+          }
         ],
         "seed": 2
       },
       "traps": {
         "on_riser": [
-          {"x": 3, "y": 1, "rot": 0}, {"x": 0, "y": 0, "rot": 0}, {"x": 0, "y": 3, "rot": 0},
-          {"x": 1, "y": 2, "rot": 0}, {"x": 2, "y": 2, "rot": 0}
+          {
+            "x": 3,
+            "y": 1,
+            "rot": 0
+          },
+          {
+            "x": 0,
+            "y": 0,
+            "rot": 0
+          },
+          {
+            "x": 0,
+            "y": 3,
+            "rot": 0
+          },
+          {
+            "x": 1,
+            "y": 2,
+            "rot": 0
+          },
+          {
+            "x": 2,
+            "y": 2,
+            "rot": 0
+          }
         ],
         "on_outside": [
-          {"x": 3, "y": 0, "rot": 0}, {"x": 0, "y": 0, "rot": 0}, {"x": 0, "y": 3, "rot": 0},
-          {"x": 0, "y": 2, "rot": 0}, {"x": 2, "y": 2, "rot": 0}
+          {
+            "x": 3,
+            "y": 0,
+            "rot": 0
+          },
+          {
+            "x": 0,
+            "y": 0,
+            "rot": 0
+          },
+          {
+            "x": 0,
+            "y": 3,
+            "rot": 0
+          },
+          {
+            "x": 0,
+            "y": 2,
+            "rot": 0
+          },
+          {
+            "x": 2,
+            "y": 2,
+            "rot": 0
+          }
         ]
       },
       "trap_expect": {
-        "on_riser": {"full": false, "bad_place": [3], "empty": 1},
-        "on_outside": {"full": false, "bad_place": [0], "empty": 2}
+        "on_riser": {
+          "full": false,
+          "bad_place": [
+            3
+          ],
+          "empty": 1
+        },
+        "on_outside": {
+          "full": false,
+          "bad_place": [
+            0
+          ],
+          "empty": 2
+        }
       },
       "checks": [
-        {"layout": "solution", "cond": {"type": "riser", "room": 0}, "expect": false},
-        {"layout": "solution", "cond": {"type": "riser", "room": 1}, "expect": true},
-        {"layout": "solution", "cond": {"type": "adjacent", "a": 1, "b": 2}, "expect": false},
-        {"layout": "solution", "cond": {"type": "adjacent", "a": 4, "b": 2}, "expect": true},
-        {"layout": "solution", "cond": {"type": "not_adjacent", "a": 4, "b": 2}, "expect": false},
-        {"layout": "solution", "cond": {"type": "far", "room": 4, "between": 1}, "expect": false},
-        {"layout": "solution", "cond": {"type": "far", "room": 4, "between": 0}, "expect": true},
-        {"layout": "solution", "cond": {"type": "window", "room": 4}, "expect": true},
-        {"layout": "solution", "cond": {"type": "sun", "room": 1}, "expect": false}
+        {
+          "layout": "solution",
+          "cond": {
+            "type": "riser",
+            "room": 0
+          },
+          "expect": false
+        },
+        {
+          "layout": "solution",
+          "cond": {
+            "type": "riser",
+            "room": 1
+          },
+          "expect": true
+        },
+        {
+          "layout": "solution",
+          "cond": {
+            "type": "adjacent",
+            "a": 1,
+            "b": 2
+          },
+          "expect": false
+        },
+        {
+          "layout": "solution",
+          "cond": {
+            "type": "adjacent",
+            "a": 4,
+            "b": 2
+          },
+          "expect": true
+        },
+        {
+          "layout": "solution",
+          "cond": {
+            "type": "not_adjacent",
+            "a": 4,
+            "b": 2
+          },
+          "expect": false
+        },
+        {
+          "layout": "solution",
+          "cond": {
+            "type": "far",
+            "room": 4,
+            "between": 1
+          },
+          "expect": false
+        },
+        {
+          "layout": "solution",
+          "cond": {
+            "type": "far",
+            "room": 4,
+            "between": 0
+          },
+          "expect": true
+        },
+        {
+          "layout": "solution",
+          "cond": {
+            "type": "window",
+            "room": 4
+          },
+          "expect": true
+        },
+        {
+          "layout": "solution",
+          "cond": {
+            "type": "sun",
+            "room": 1
+          },
+          "expect": false
+        },
+        {
+          "layout": "solution",
+          "cond": {
+            "type": "wet",
+            "a": 3,
+            "b": 2
+          },
+          "expect": true
+        },
+        {
+          "layout": "solution",
+          "cond": {
+            "type": "wet",
+            "a": 1,
+            "b": 2
+          },
+          "expect": false
+        },
+        {
+          "layout": "solution",
+          "cond": {
+            "type": "wet",
+            "a": 4,
+            "b": 0
+          },
+          "expect": false
+        }
       ]
     },
     {
       "name": "3. Поворот и проходная гостиная (6×2)",
       "level": {
-        "plan": ["......", "......"],
-        "entrance": {"x": 0, "y": 0, "side": "W"},
-        "windows": [{"x": 2, "y": 0, "side": "N"}, {"x": 5, "y": 0, "side": "E"}],
+        "plan": [
+          "......",
+          "......"
+        ],
+        "entrance": {
+          "x": 0,
+          "y": 0,
+          "side": "W"
+        },
+        "windows": [
+          {
+            "x": 2,
+            "y": 0,
+            "side": "N"
+          },
+          {
+            "x": 5,
+            "y": 0,
+            "side": "E"
+          }
+        ],
         "sun": "E",
         "rooms": [
-          {"type": "hall", "w": 1, "h": 2},
-          {"type": "living", "w": 2, "h": 3},
-          {"type": "bedroom", "w": 2, "h": 2}
+          {
+            "type": "hall",
+            "w": 1,
+            "h": 2
+          },
+          {
+            "type": "living",
+            "w": 2,
+            "h": 3
+          },
+          {
+            "type": "bedroom",
+            "w": 2,
+            "h": 2
+          }
         ],
         "conditions": [
-          {"type": "entrance", "room": 0},
-          {"type": "window", "room": 1},
-          {"type": "sun", "room": 2},
-          {"type": "far", "room": 2, "between": 1}
+          {
+            "type": "entrance",
+            "room": 0
+          },
+          {
+            "type": "window",
+            "room": 1
+          },
+          {
+            "type": "sun",
+            "room": 2
+          },
+          {
+            "type": "far",
+            "room": 2,
+            "between": 1
+          }
         ],
-        "solution": [{"x": 0, "y": 0, "rot": 0}, {"x": 1, "y": 0, "rot": 1}, {"x": 4, "y": 0, "rot": 0}],
+        "solution": [
+          {
+            "x": 0,
+            "y": 0,
+            "rot": 0
+          },
+          {
+            "x": 1,
+            "y": 0,
+            "rot": 1
+          },
+          {
+            "x": 4,
+            "y": 0,
+            "rot": 0
+          }
+        ],
         "seed": 3
       },
       "traps": {
-        "not_rotated": [{"x": 0, "y": 0, "rot": 0}, {"x": 1, "y": 0, "rot": 0}, {"x": 4, "y": 0, "rot": 0}],
-        "bedroom_in_tray": [{"x": 0, "y": 0, "rot": 0}, {"x": 1, "y": 0, "rot": 1}, null],
-        "overlap": [{"x": 0, "y": 0, "rot": 0}, {"x": 1, "y": 0, "rot": 1}, {"x": 3, "y": 0, "rot": 0}]
+        "not_rotated": [
+          {
+            "x": 0,
+            "y": 0,
+            "rot": 0
+          },
+          {
+            "x": 1,
+            "y": 0,
+            "rot": 0
+          },
+          {
+            "x": 4,
+            "y": 0,
+            "rot": 0
+          }
+        ],
+        "bedroom_in_tray": [
+          {
+            "x": 0,
+            "y": 0,
+            "rot": 0
+          },
+          {
+            "x": 1,
+            "y": 0,
+            "rot": 1
+          },
+          null
+        ],
+        "overlap": [
+          {
+            "x": 0,
+            "y": 0,
+            "rot": 0
+          },
+          {
+            "x": 1,
+            "y": 0,
+            "rot": 1
+          },
+          {
+            "x": 3,
+            "y": 0,
+            "rot": 0
+          }
+        ]
       },
       "trap_expect": {
-        "not_rotated": {"full": false, "bad_place": [1], "empty": 6},
-        "bedroom_in_tray": {"full": false, "empty": 4, "overlap": 0, "conds": [true, true, false, false]},
-        "overlap": {"full": false, "overlap": 2, "empty": 2}
+        "not_rotated": {
+          "full": false,
+          "bad_place": [
+            1
+          ],
+          "empty": 6
+        },
+        "bedroom_in_tray": {
+          "full": false,
+          "empty": 4,
+          "overlap": 0,
+          "conds": [
+            true,
+            true,
+            false,
+            false
+          ]
+        },
+        "overlap": {
+          "full": false,
+          "overlap": 2,
+          "empty": 2
+        }
       },
       "checks": [
-        {"layout": "solution", "cond": {"type": "avoid", "room": 2, "via": 1}, "expect": false},
-        {"layout": "solution", "cond": {"type": "avoid", "room": 2, "via": 0}, "expect": false},
-        {"layout": "solution", "cond": {"type": "far", "room": 2, "between": 2}, "expect": false},
-        {"layout": "solution", "cond": {"type": "sun", "room": 1}, "expect": false},
-        {"layout": "solution", "cond": {"type": "adjacent", "a": 0, "b": 2}, "expect": false},
-        {"layout": "solution", "cond": {"type": "not_adjacent", "a": 0, "b": 2}, "expect": true},
-        {"layout": "bedroom_in_tray", "cond": {"type": "adjacent", "a": 1, "b": 2}, "expect": false}
+        {
+          "layout": "solution",
+          "cond": {
+            "type": "avoid",
+            "room": 2,
+            "via": 1
+          },
+          "expect": false
+        },
+        {
+          "layout": "solution",
+          "cond": {
+            "type": "avoid",
+            "room": 2,
+            "via": 0
+          },
+          "expect": false
+        },
+        {
+          "layout": "solution",
+          "cond": {
+            "type": "far",
+            "room": 2,
+            "between": 2
+          },
+          "expect": false
+        },
+        {
+          "layout": "solution",
+          "cond": {
+            "type": "sun",
+            "room": 1
+          },
+          "expect": false
+        },
+        {
+          "layout": "solution",
+          "cond": {
+            "type": "adjacent",
+            "a": 0,
+            "b": 2
+          },
+          "expect": false
+        },
+        {
+          "layout": "solution",
+          "cond": {
+            "type": "not_adjacent",
+            "a": 0,
+            "b": 2
+          },
+          "expect": true
+        },
+        {
+          "layout": "bedroom_in_tray",
+          "cond": {
+            "type": "adjacent",
+            "a": 1,
+            "b": 2
+          },
+          "expect": false
+        }
       ]
     }
   ]
