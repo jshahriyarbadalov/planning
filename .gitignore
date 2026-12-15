@@ -1,0 +1,13 @@
+# Godot
+.godot/
+.import/
+*.translation
+export.cfg
+export_credentials.cfg
+build/
+# OS
+.DS_Store
+.godot-bin/
+
+# шаблон Gradle-сборки Android ставится в CI
+android/
