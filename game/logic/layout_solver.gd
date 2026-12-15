@@ -13,7 +13,7 @@
 ## Отсечения (use_conditions = true):
 ##   - окно, солнце, вход, стояк — сразу при постановке комнаты;
 ##   - чужая комната на клетке входа, когда вход обещан другой комнате;
-##   - соседство / не соседство — когда обе комнаты стоят;
+##   - соседство / не соседство / мокрые зоны — когда обе комнаты стоят;
 ##   - дальность и «не через» — в конце, полной проверкой Conditions.evaluate.
 ## Без условий (use_conditions = false) считаются все раскладки без пустот.
 extends RefCounted
@@ -140,11 +140,14 @@ func _build_conditions() -> void:
 			"entrance":
 				_local[int(c["room"])].append(c)
 				_ent_room = int(c["room"])
-			"adjacent", "not_adjacent":
+			"adjacent", "not_adjacent", "wet":
 				var a := int(c["a"])
 				var b := int(c["b"])
 				_pairs[a].append([b, c])
 				_pairs[b].append([a, c])
+				if String(c["type"]) == "wet":
+					_local[a].append({"type": "riser", "room": a})
+					_local[b].append({"type": "riser", "room": b})
 
 
 func _dfs(start: int) -> void:
@@ -275,7 +278,7 @@ func _pairs_ok(r: int) -> bool:
 		if _place[other] == null:
 			continue
 		var touch := _touch(lv.room_rect(r, _place[r]), lv.room_rect(other, _place[other]))
-		var want := String(pc[1]["type"]) == "adjacent"
+		var want := String(pc[1]["type"]) != "not_adjacent"
 		if touch != want:
 			return false
 	return true

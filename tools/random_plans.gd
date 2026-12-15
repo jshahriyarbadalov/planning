@@ -8,7 +8,7 @@ const SeededRng = preload("res://addons/master_core/rng/seeded_rng.gd")
 const PlanLevel = preload("res://game/logic/plan_level.gd")
 const Conditions = preload("res://game/logic/conditions.gd")
 
-const COND_TYPES := ["window", "entrance", "riser", "adjacent", "not_adjacent", "sun", "far", "avoid"]
+const COND_TYPES := ["window", "entrance", "riser", "adjacent", "not_adjacent", "sun", "far", "avoid", "wet"]
 
 
 ## w×h квартира, n_rooms комнат, n_conds условий.
@@ -84,7 +84,7 @@ static func _random_cond(rng, nr: int) -> Dictionary:
 	var a: int = rng.rand_int(0, nr - 1)
 	var b: int = rng.rand_int(0, nr - 1)
 	match t:
-		"adjacent", "not_adjacent":
+		"adjacent", "not_adjacent", "wet":
 			if a == b:
 				return {}
 			return {"type": t, "a": a, "b": b}
