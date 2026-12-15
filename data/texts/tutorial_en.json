@@ -1,0 +1,21 @@
+{
+ "version": 1,
+ "lang": "en",
+ "texts": {
+  "tut_plan": "This is the apartment plan. Every cell must become part of a room.",
+  "tut_drag": "The rooms are below. Drag a room onto the plan with your finger.",
+  "tut_fill": "Fill the whole plan — no empty cells.",
+  "tut_rotate": "Tap a room on the plan to rotate it.",
+  "tut_wishes": "The client's wishes are at the top. A check mark lights up when a wish is met.",
+  "tut_window": "The kitchen needs a window. Windows are the blue strips on the walls.",
+  "tut_entrance": "The hall goes by the front door. The door is the green mark on the wall.",
+  "tut_riser": "This is the riser, the water pipe. Put the bathroom right next to it: a master knows how costly long pipes are.",
+  "tut_done": "Done! Real orders are next.",
+  "intro_adjacent": "New wish: two rooms side by side, sharing a wall.",
+  "intro_not_adjacent": "New wish: these rooms must NOT share a wall.",
+  "intro_sun": "New wish: a window on the sunny side. It is marked with a sun.",
+  "intro_far": "New wish: a room far from the door, with at least the given number of rooms in between.",
+  "intro_avoid": "New wish: you can reach the room without walking through another one.",
+  "intro_wet": "New wish: kitchen and bathroom side by side, both by the riser — short pipe runs."
+ }
+}

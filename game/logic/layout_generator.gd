@@ -34,6 +34,8 @@ const DEFAULTS := {
 	"attempts": 80,
 	"greedy_filter": true,    ## отбрасывать уровни, которые выигрывает жадный бот
 	"two_clients": false,     ## босс: условия делятся между двумя клиентами
+	"allowed_types": [],      ## типы условий, которые можно брать; пусто — все
+	"require_type": "",       ## этот тип обязан попасть в уровень (первое появление в кампании)
 }
 const WINDOW_TYPES := ["living", "bedroom", "kids", "office", "kitchen"]
 const PAIR_TYPES := ["kitchen", "bathroom", "living", "bedroom", "kids", "office", "hall"]
@@ -197,6 +199,9 @@ func _try(rng):
 	var tilings: Array = res["stored"]
 	# --- 5. кандидаты и жадный подбор ---
 	var cands := _candidates(lv, types)
+	var allowed: Array = params["allowed_types"]
+	if not allowed.is_empty():
+		cands = cands.filter(func(c): return allowed.has(String(c["type"])))
 	lv.conditions = cands
 	var sat := []  # по кандидату: PackedByteArray по раскладкам
 	for c in cands.size():
@@ -211,6 +216,25 @@ func _try(rng):
 	var alive := range(tilings.size())
 	var chosen := []
 	var used_types := {}
+	var req: String = params["require_type"]
+	if req != "":
+		# сначала — сильнейшее условие нужного типа
+		var best := -1
+		var best_n := alive.size()
+		for c in cands.size():
+			if String(cands[c]["type"]) != req:
+				continue
+			var n := 0
+			for t in alive:
+				n += sat[c][t]
+			if n < best_n:
+				best_n = n
+				best = c
+		if best < 0:
+			return _reject("нет нужного условия")
+		chosen.append(best)
+		used_types[req] = true
+		alive = alive.filter(func(t): return sat[best][t] == 1)
 	while alive.size() > int(params["k_max"]) and chosen.size() < int(params["conds_max"]):
 		var best := -1
 		var best_score := 1e18
@@ -248,6 +272,8 @@ func _try(rng):
 		ci -= 1
 	if chosen.size() < int(params["conds_min"]):
 		return _reject("мало условий")
+	if req != "" and not chosen.any(func(c): return String(cands[c]["type"]) == req):
+		return _reject("нужное условие оказалось лишним")
 	var final_conds := []
 	for c in chosen:
 		var cond: Dictionary = cands[c].duplicate()
