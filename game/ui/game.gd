@@ -1,0 +1,381 @@
+## Экран игры: заголовок, желания клиента, поле, кнопки, наставник, окно победы.
+## Порядок игры: 5 уроков обучения → кампания (levels/packs/campaign_v0.json).
+## Прогресс и язык хранятся в save_path. docs/GAME_DESIGN.md, разделы 1, 5.
+extends Control
+
+const PlanLevel = preload("res://game/logic/plan_level.gd")
+const Conditions = preload("res://game/logic/conditions.gd")
+const JsonIo = preload("res://addons/master_core/level/json_io.gd")
+const Texts = preload("res://game/ui/texts.gd")
+const BoardScript = preload("res://game/ui/board.gd")
+const CoachScript = preload("res://game/ui/coach.gd")
+
+const LESSONS := "res://levels/tutorial/lessons.json"
+const CAMPAIGN := "res://levels/packs/campaign_v0.json"
+const BG := Color("#142A40")
+const PANEL := Color("#1C3653")
+const MUTED := Color("#9FB6CC")
+const GOLD := Color("#F2B544")
+const OK := Color("#6BD49A")
+
+var save_path := "user://progress.json"
+var tx
+var lessons: Array = []
+var orders: Array = []
+var lesson := 0            ## пройдено уроков
+var order := 0             ## пройдено заказов
+var mode := ""             ## "lesson", "order", "done"
+var idx := 0               ## номер текущего урока или заказа
+var lv
+var won := false
+var last_eval := {}
+
+var title: Label
+var subtitle: Label
+var lang_btn: Button
+var wishes_box: VBoxContainer
+var board
+var undo_btn: Button
+var reset_btn: Button
+var coach
+var win_layer: CenterContainer
+var win_label: Label
+var win_btn: Button
+
+
+func _ready() -> void:
+	if board != null:
+		return
+	tx = Texts.new(Texts.device_lang())
+	_build()
+	_load_data()
+	_load_progress()
+	start_current()
+
+
+# ---------- построение ----------
+
+func _build() -> void:
+	set_anchors_preset(Control.PRESET_FULL_RECT)
+	var bg := ColorRect.new()
+	bg.color = BG
+	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(bg)
+	var margin := MarginContainer.new()
+	for side in ["left", "right", "top", "bottom"]:
+		margin.add_theme_constant_override("margin_" + side, 16)
+	add_child(margin)
+	var col := VBoxContainer.new()
+	col.add_theme_constant_override("separation", 10)
+	margin.add_child(col)
+
+	var top := HBoxContainer.new()
+	col.add_child(top)
+	var titles := VBoxContainer.new()
+	titles.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	top.add_child(titles)
+	title = _label(34, Color.WHITE)
+	titles.add_child(title)
+	subtitle = _label(22, MUTED)
+	titles.add_child(subtitle)
+	lang_btn = Button.new()
+	lang_btn.custom_minimum_size = Vector2(96, 64)
+	lang_btn.add_theme_font_size_override("font_size", 24)
+	lang_btn.pressed.connect(cycle_lang)
+	top.add_child(lang_btn)
+
+	var wp := PanelContainer.new()
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = PANEL
+	sb.set_corner_radius_all(16)
+	sb.set_content_margin_all(14)
+	wp.add_theme_stylebox_override("panel", sb)
+	col.add_child(wp)
+	wishes_box = VBoxContainer.new()
+	wishes_box.add_theme_constant_override("separation", 6)
+	wp.add_child(wishes_box)
+
+	board = BoardScript.new()
+	board.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	board.changed.connect(_on_board_changed)
+	col.add_child(board)
+
+	var bottom := HBoxContainer.new()
+	bottom.add_theme_constant_override("separation", 12)
+	col.add_child(bottom)
+	undo_btn = _button(bottom, func(): board.undo())
+	reset_btn = _button(bottom, func(): board.reset_all())
+
+	coach = CoachScript.new()
+	coach.tx = tx
+	coach.target_fn = target_rect
+	coach.finished.connect(_on_coach_finished)
+	coach.skipped.connect(skip_tutorial)
+	add_child(coach)
+
+	win_layer = CenterContainer.new()
+	win_layer.mouse_filter = Control.MOUSE_FILTER_STOP
+	add_child(win_layer)
+	var wpanel := PanelContainer.new()
+	var wsb := StyleBoxFlat.new()
+	wsb.bg_color = Color("#0B1B2B")
+	wsb.border_color = GOLD
+	wsb.set_border_width_all(3)
+	wsb.set_corner_radius_all(22)
+	wsb.set_content_margin_all(32)
+	wpanel.add_theme_stylebox_override("panel", wsb)
+	win_layer.add_child(wpanel)
+	var wbox := VBoxContainer.new()
+	wbox.add_theme_constant_override("separation", 24)
+	wpanel.add_child(wbox)
+	win_label = _label(40, GOLD)
+	win_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	wbox.add_child(win_label)
+	win_btn = Button.new()
+	win_btn.custom_minimum_size = Vector2(360, 80)
+	win_btn.add_theme_font_size_override("font_size", 30)
+	win_btn.pressed.connect(_on_next)
+	wbox.add_child(win_btn)
+	win_layer.visible = false
+	resized.connect(layout_layers)
+	layout_layers()
+
+
+## Слои (фон, содержимое, наставник, окно победы) — на весь экран.
+func layout_layers() -> void:
+	for c in get_children():
+		if c is Control:
+			c.position = Vector2.ZERO
+			c.size = size
+
+
+func _label(fs: int, col: Color) -> Label:
+	var l := Label.new()
+	l.add_theme_font_size_override("font_size", fs)
+	l.add_theme_color_override("font_color", col)
+	return l
+
+
+func _button(parent: Control, cb: Callable) -> Button:
+	var b := Button.new()
+	b.custom_minimum_size = Vector2(0, 72)
+	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	b.add_theme_font_size_override("font_size", 26)
+	b.pressed.connect(cb)
+	parent.add_child(b)
+	return b
+
+
+# ---------- данные и прогресс ----------
+
+func _load_data() -> void:
+	var d = JsonIo.read(LESSONS)
+	lessons = d["lessons"] if d is Dictionary else []
+	var c = JsonIo.read(CAMPAIGN)
+	orders = c["levels"] if c is Dictionary else []
+
+
+func _load_progress() -> void:
+	var p = JsonIo.read(save_path) if FileAccess.file_exists(save_path) else null
+	if p is Dictionary:
+		lesson = int(p.get("lesson", 0))
+		order = int(p.get("order", 0))
+		if p.has("lang"):
+			tx.set_lang(String(p["lang"]))
+
+
+func save_progress() -> void:
+	JsonIo.write(save_path, {"lesson": lesson, "order": order, "lang": tx.lang})
+
+
+# ---------- ход игры ----------
+
+func start_current() -> void:
+	if lesson < lessons.size():
+		load_lesson(lesson)
+	elif order < orders.size():
+		load_order(order)
+	else:
+		mode = "done"
+		coach.stop()
+		win_label.text = tx.t("ui_all_done")
+		win_btn.visible = false
+		win_layer.visible = true
+
+
+func load_lesson(i: int) -> void:
+	mode = "lesson"
+	idx = i
+	_load_level(lessons[i]["level"])
+	coach.start(lessons[i]["steps"], true)
+
+
+func load_order(j: int) -> void:
+	mode = "order"
+	idx = j
+	_load_level(orders[j])
+	var intro := String(lv.meta.get("intro", ""))
+	if intro != "":
+		coach.start([{"target": "wishes", "text": "intro_" + intro}], false, tx.t("ui_new_wish"))
+	else:
+		coach.stop()
+
+
+func _load_level(d: Dictionary) -> void:
+	lv = PlanLevel.from_dict(d)
+	won = false
+	win_layer.visible = false
+	win_btn.visible = true
+	board.setup(lv, tx)
+	_update_texts()
+	_refresh()
+
+
+func _on_board_changed() -> void:
+	_refresh()
+	if last_eval.get("win", false) and not won:
+		_on_win()
+
+
+func _refresh() -> void:
+	last_eval = Conditions.evaluate(lv, board.layout)
+	for ch in wishes_box.get_children():
+		wishes_box.remove_child(ch)
+		ch.queue_free()
+	if lv.conditions.is_empty():
+		var l := _label(24, MUTED)
+		l.text = tx.t("ui_no_wishes")
+		wishes_box.add_child(l)
+		return
+	var boss: bool = lv.conditions.any(func(c): return c.has("client"))
+	for k in lv.conditions.size():
+		var c: Dictionary = lv.conditions[k]
+		var ok: bool = last_eval["conds"][k]
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 10)
+		var dot := Dot.new()
+		dot.ok = ok
+		row.add_child(dot)
+		var l := _label(24, OK if ok else Color.WHITE)
+		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		var s: String = tx.condition(lv, c)
+		if boss:
+			s = tx.t("ui_client", {"n": int(c["client"]) + 1}) + ": " + s
+		l.text = s
+		row.add_child(l)
+		wishes_box.add_child(row)
+
+
+## Желание k выполнено при текущей раскладке.
+func wish_ok(k: int) -> bool:
+	return last_eval["conds"][k]
+
+
+func _on_win() -> void:
+	won = true
+	board.locked = true
+	if mode == "lesson":
+		lesson = maxi(lesson, idx + 1)
+	elif mode == "order":
+		order = maxi(order, idx + 1)
+	save_progress()
+	coach.on_win()
+	if not coach.active():
+		show_win()
+
+
+func _on_coach_finished() -> void:
+	if won:
+		show_win()
+
+
+func show_win() -> void:
+	win_label.text = tx.t("ui_win_lesson" if mode == "lesson" else "ui_win")
+	win_btn.text = tx.t("ui_next" if mode == "lesson" else "ui_next_order")
+	win_layer.visible = true
+
+
+func _on_next() -> void:
+	win_layer.visible = false
+	start_current()
+
+
+func skip_tutorial() -> void:
+	lesson = lessons.size()
+	save_progress()
+	coach.stop()
+	start_current()
+
+
+# ---------- язык ----------
+
+func cycle_lang() -> void:
+	var langs: Array = Texts.LANGS
+	set_lang(langs[(langs.find(tx.lang) + 1) % langs.size()])
+
+
+func set_lang(l: String) -> void:
+	tx.set_lang(l)
+	save_progress()
+	_update_texts()
+	_refresh()
+	board.queue_redraw()
+	coach.refresh()
+	if win_layer.visible and mode != "done":
+		show_win()
+
+
+func _update_texts() -> void:
+	lang_btn.text = tx.lang.to_upper()
+	undo_btn.text = tx.t("ui_undo")
+	reset_btn.text = tx.t("ui_reset")
+	if mode == "lesson":
+		title.text = tx.t("ui_lesson", {"n": idx + 1, "m": lessons.size()})
+		subtitle.text = ""
+	elif mode == "order" and lv != null:
+		title.text = tx.t("ui_order", {"n": idx + 1})
+		var ch := int(lv.meta.get("chapter", idx / 10 + 1))
+		subtitle.text = tx.t("ui_boss") if lv.meta.get("boss", false) else tx.t("ui_chapter", {"n": ch, "k": idx % 10 + 1})
+	subtitle.visible = subtitle.text != ""
+
+
+# ---------- цели наставника ----------
+
+## Прямоугольник цели в координатах экрана (наставник растянут на весь экран).
+func target_rect(t: String) -> Rect2:
+	if t == "wishes":
+		return Rect2(wishes_box.get_parent().global_position - global_position, wishes_box.get_parent().size)
+	var r := Rect2()
+	if t == "plan":
+		r = board.plan_rect()
+	elif t == "tray":
+		r = board.tray_rect
+	elif t == "entrance":
+		r = board.entrance_rect()
+	elif t == "riser":
+		r = board.riser_rect()
+	elif t.begins_with("room:"):
+		r = board.room_rect(int(t.substr(5)))
+	elif t.begins_with("window:"):
+		r = board.window_rect(int(t.substr(7)))
+	if r.size == Vector2.ZERO:
+		return r
+	return Rect2(r.position + board.global_position - global_position, r.size)
+
+
+## Кружок статуса желания: зелёный с галочкой — выполнено, пустой — нет.
+class Dot extends Control:
+	var ok := false
+
+	func _init() -> void:
+		custom_minimum_size = Vector2(30, 30)
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	func _draw() -> void:
+		var c := Vector2(15, 15)
+		if ok:
+			draw_circle(c, 13.0, Color("#6BD49A"))
+			draw_polyline(PackedVector2Array([c + Vector2(-6, 0), c + Vector2(-1, 5), c + Vector2(7, -5)]), Color("#10281C"), 3.0)
+		else:
+			draw_arc(c, 11.0, 0.0, TAU, 24, Color("#3B6488"), 3.0)

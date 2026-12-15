@@ -11,11 +11,11 @@
   "tut_entrance": "Dəhliz giriş qapısının yanında olur. Qapı divardakı yaşıl nişandır.",
   "tut_riser": "Bu, su stoyakıdır. Hamam otağını düz onun yanına qoy: usta bilir ki, uzun borular baha başa gəlir.",
   "tut_done": "Hazırdır! İndi əsl sifarişlər başlayır.",
-  "intro_adjacent": "Yeni istək: iki otaq yan-yana, ortaq divarla.",
-  "intro_not_adjacent": "Yeni istək: bu otaqların ortaq divarı OLMAMALIDIR.",
-  "intro_sun": "Yeni istək: pəncərə günəşli tərəfdə olsun. O tərəf günəşlə işarələnib.",
-  "intro_far": "Yeni istək: otaq girişdən uzaqda olsun, aralarında göstərilən saydan az olmayan otaq olsun.",
-  "intro_avoid": "Yeni istək: otağa başqa otaqdan keçmədən getmək olsun.",
-  "intro_wet": "Yeni istək: mətbəx və hamam otağı yan-yana, ikisi də stoyakın yanında — borular qısa olsun."
+  "intro_adjacent": "Iki otaq yan-yana, ortaq divarla.",
+  "intro_not_adjacent": "Bu otaqların ortaq divarı OLMAMALIDIR.",
+  "intro_sun": "Pəncərə günəşli tərəfdə olsun. O tərəf günəşlə işarələnib.",
+  "intro_far": "Otaq girişdən uzaqda olsun, aralarında göstərilən saydan az olmayan otaq olsun.",
+  "intro_avoid": "Otağa başqa otaqdan keçmədən getmək olsun.",
+  "intro_wet": "Mətbəx və hamam otağı yan-yana, ikisi də stoyakın yanında — borular qısa olsun."
  }
 }

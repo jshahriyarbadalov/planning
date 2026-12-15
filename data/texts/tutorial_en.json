@@ -11,11 +11,11 @@
   "tut_entrance": "The hall goes by the front door. The door is the green mark on the wall.",
   "tut_riser": "This is the riser, the water pipe. Put the bathroom right next to it: a master knows how costly long pipes are.",
   "tut_done": "Done! Real orders are next.",
-  "intro_adjacent": "New wish: two rooms side by side, sharing a wall.",
-  "intro_not_adjacent": "New wish: these rooms must NOT share a wall.",
-  "intro_sun": "New wish: a window on the sunny side. It is marked with a sun.",
-  "intro_far": "New wish: a room far from the door, with at least the given number of rooms in between.",
-  "intro_avoid": "New wish: you can reach the room without walking through another one.",
-  "intro_wet": "New wish: kitchen and bathroom side by side, both by the riser — short pipe runs."
+  "intro_adjacent": "Two rooms side by side, sharing a wall.",
+  "intro_not_adjacent": "These rooms must NOT share a wall.",
+  "intro_sun": "A window on the sunny side. It is marked with a sun.",
+  "intro_far": "A room far from the door, with at least the given number of rooms in between.",
+  "intro_avoid": "You can reach the room without walking through another one.",
+  "intro_wet": "Kitchen and bathroom side by side, both by the riser — short pipe runs."
  }
 }
