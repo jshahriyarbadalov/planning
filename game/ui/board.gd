@@ -15,6 +15,9 @@ const PlanLevel = preload("res://game/logic/plan_level.gd")
 const Dir = preload("res://addons/master_core/grid/dir.gd")
 
 signal changed   ## раскладка изменилась (поставили, сдвинули, повернули, убрали, отменили)
+signal placed(r: int)  ## комната встала на план (для звука «тук» и вибрации)
+signal refused         ## комнату отпустили над планом, а она не влезает
+signal picked          ## комнату взяли в руку
 
 const BG := Color("#142A40")
 const PLAN := Color("#17324D")
@@ -35,6 +38,21 @@ const ROOM_COLORS := {
 	"kids": Color("#F7B7C5"), "office": Color("#B9D7A8"), "storage": Color("#CBBBA6"),
 }
 const DRAG_START := 12.0  ## px: дальше — уже перетаскивание, а не касание
+const POP_SEC := 0.22      ## «пружинка» поставленной комнаты
+const FLASH_SEC := 0.35    ## красная вспышка «не влезает»
+const ALIVE_STEP := 0.18   ## задержка между комнатами в волне «квартира ожила»
+## Мебель: доли прямоугольника комнаты [x, y, w, h], цвет, круглая ли.
+const FURNITURE := {
+	"hall": [[0.2, 0.4, 0.6, 0.3, "#C98E6B", false], [0.1, 0.08, 0.5, 0.12, "#8A6A50", false]],
+	"corridor": [[0.06, 0.3, 0.88, 0.4, "#C9A88A", false]],
+	"kitchen": [[0.06, 0.06, 0.88, 0.16, "#B97A3E", false], [0.1, 0.27, 0.28, 0.22, "#5B6470", false], [0.45, 0.55, 0.36, 0.3, "#B97A3E", true]],
+	"bathroom": [[0.08, 0.08, 0.4, 0.84, "#FFFFFF", false], [0.6, 0.08, 0.3, 0.22, "#FFFFFF", false]],
+	"living": [[0.08, 0.62, 0.6, 0.24, "#C9A55B", false], [0.7, 0.25, 0.22, 0.3, "#B98B4E", true], [0.08, 0.08, 0.4, 0.08, "#3A3A44", false]],
+	"bedroom": [[0.52, 0.08, 0.4, 0.8, "#8E7CC3", false], [0.56, 0.12, 0.32, 0.14, "#FFFFFF", false], [0.08, 0.08, 0.3, 0.2, "#7A6A9E", false]],
+	"kids": [[0.06, 0.1, 0.36, 0.5, "#E58FA5", false], [0.6, 0.6, 0.16, 0.16, "#F2B544", true], [0.78, 0.38, 0.12, 0.12, "#6BD49A", true]],
+	"office": [[0.1, 0.1, 0.6, 0.22, "#8A6A50", false], [0.3, 0.42, 0.18, 0.18, "#3A3A44", true], [0.76, 0.1, 0.14, 0.7, "#A0896F", false]],
+	"storage": [[0.08, 0.15, 0.84, 0.22, "#A0896F", false], [0.08, 0.6, 0.84, 0.22, "#A0896F", false]],
+}
 
 var lv
 var tx                     ## тексты (game/ui/texts.gd)
@@ -42,6 +60,12 @@ var layout: Array = []     ## по комнате: {"x","y","rot"} или null
 var tray_rot := PackedByteArray()
 var locked := false        ## ввод выключен (окно победы)
 var undo_stack: Array = []
+var alive := false         ## победа: квартира «ожила» (мебель, свет)
+var _alive_t0 := 0.0
+var _alive_order := {}     ## комната → номер в волне от входа
+var _pop := {}             ## комната → время постановки
+var _flash := Rect2()
+var _flash_t0 := -10.0
 var moves := 0             ## ходов на плане: поставить, сдвинуть, повернуть, убрать
 var undos := 0
 var resets := 0
@@ -76,6 +100,9 @@ func setup(level, texts) -> void:
 	tray_rot = PackedByteArray()
 	tray_rot.resize(lv.rooms.size())
 	undo_stack = []
+	alive = false
+	_pop = {}
+	_flash_t0 = -10.0
 	moves = 0
 	undos = 0
 	resets = 0
@@ -209,6 +236,8 @@ func place(r: int, x: int, y: int, rot: int) -> bool:
 	_push_undo()
 	moves += 1
 	layout[r] = {"x": x, "y": y, "rot": rot & 1}
+	_pop[r] = _now()
+	placed.emit(r)
 	_after_change()
 	return true
 
@@ -315,6 +344,7 @@ func _on_press(p: Vector2) -> void:
 func _on_move(p: Vector2) -> void:
 	if not _drag and p.distance_to(_press_pos) > DRAG_START:
 		_drag = true
+		picked.emit()
 	if _drag:
 		_drag_pos = p
 		queue_redraw()
@@ -330,11 +360,55 @@ func _on_release(p: Vector2) -> void:
 		return
 	_drag = false
 	var target := _drop_target(r, p)
+	var s := _room_size(r, _drag_rot(r)) * cell
+	var over_plan := plan_rect().has_point(_drag_top_left(p) + s / 2.0)
 	if target.x >= 0:
 		place(r, target.x, target.y, _drag_rot(r))
-	elif _drag_from == "plan":
-		remove(r)
 	else:
+		if over_plan:
+			var tl := _drag_top_left(p)
+			var snap := Vector2i(roundi((tl.x - origin.x) / cell), roundi((tl.y - origin.y) / cell))
+			_flash = Rect2(origin + Vector2(snap) * cell, s)
+			_flash_t0 = _now()
+			refused.emit()
+		if _drag_from == "plan":
+			remove(r)
+		else:
+			queue_redraw()
+
+
+func _now() -> float:
+	return Time.get_ticks_msec() / 1000.0
+
+
+## Победа: мебель волной от прихожей, свет в окнах.
+func start_alive() -> void:
+	alive = true
+	_alive_t0 = _now()
+	_alive_order = {}
+	# порядок волны — по расстоянию от комнаты со входом (по клеткам до центра)
+	var ent := Vector2(lv.entrance % lv.w, lv.entrance / lv.w)
+	var rooms := range(layout.size()).filter(func(k): return layout[k] != null)
+	rooms.sort_custom(func(a, b): return _room_center_cells(a).distance_to(ent) < _room_center_cells(b).distance_to(ent))
+	for k in rooms.size():
+		_alive_order[rooms[k]] = k
+	queue_redraw()
+
+
+func _room_center_cells(r: int) -> Vector2:
+	var p: Dictionary = layout[r]
+	return Vector2(p["x"], p["y"]) + _room_size(r, p["rot"]) / 2.0
+
+
+func _process(_delta: float) -> void:
+	var t := _now()
+	var busy := t - _flash_t0 < FLASH_SEC
+	for r in _pop:
+		if t - float(_pop[r]) < POP_SEC:
+			busy = true
+	if alive and t - _alive_t0 < ALIVE_STEP * (layout.size() + 4):
+		busy = true
+	if busy:
 		queue_redraw()
 
 
@@ -421,7 +495,11 @@ func _draw_plan() -> void:
 	for k in lv.windows.size():
 		var wd: Dictionary = lv.windows[k]
 		var col := SUN if int(wd["side"]) == lv.sun else WINDOW
-		draw_rect(_edge_rect(wd["cell"], wd["side"], 0.7), col)
+		var er := _edge_rect(wd["cell"], wd["side"], 0.7)
+		if alive:
+			col = Color("#FFE3A3")
+			draw_rect(er.grow(6.0), Color(1.0, 0.83, 0.48, 0.35))
+		draw_rect(er, col)
 	if lv.entrance >= 0:
 		draw_rect(_edge_rect(lv.entrance, lv.entrance_side, 0.8), DOOR)
 	if lv.sun >= 0:
@@ -447,10 +525,40 @@ func _draw_sun() -> void:
 
 
 func _draw_rooms() -> void:
+	var t := _now()
 	for r in layout.size():
 		if layout[r] == null or (_drag and r == _drag_room):
 			continue
-		_draw_room(r, room_rect(r), 1.0)
+		var rect := room_rect(r)
+		if _pop.has(r):
+			var k := (t - float(_pop[r])) / POP_SEC
+			if k >= 0.0 and k < 1.0:
+				rect = rect.grow(sin(k * PI) * cell * 0.08)
+		_draw_room(r, rect, 1.0)
+		if alive:
+			_draw_furniture(r, room_rect(r), t)
+	if t - _flash_t0 < FLASH_SEC:
+		var a := 1.0 - (t - _flash_t0) / FLASH_SEC
+		draw_rect(_flash, Color(BAD, 0.45 * a))
+		draw_rect(_flash, Color(BAD, a), false, 4.0)
+
+
+## Мебель появляется с «пружинкой» по очереди волны; в комнате загорается тёплый свет.
+func _draw_furniture(r: int, rect: Rect2, t: float) -> void:
+	var k := (t - _alive_t0 - ALIVE_STEP * float(_alive_order.get(r, 0))) / 0.3
+	if k <= 0.0:
+		return
+	var grow := 1.0 + 0.25 * sin(clampf(k, 0.0, 1.0) * PI)
+	draw_rect(rect.grow(-3.0), Color(1.0, 0.85, 0.55, 0.18 * clampf(k, 0.0, 1.0)))
+	for it in FURNITURE.get(String(lv.rooms[r]["type"]), []):
+		var sz := Vector2(it[2] * rect.size.x, it[3] * rect.size.y) * minf(grow, k * 3.0)
+		var ctr := rect.position + Vector2((it[0] + it[2] / 2.0) * rect.size.x, (it[1] + it[3] / 2.0) * rect.size.y)
+		var col := Color(String(it[4]))
+		if it[5]:
+			draw_circle(ctr, minf(sz.x, sz.y) / 2.0, col)
+		else:
+			draw_rect(Rect2(ctr - sz / 2.0, sz), col)
+			draw_rect(Rect2(ctr - sz / 2.0, sz), Color(0, 0, 0, 0.18), false, 1.5)
 
 
 func _draw_room(r: int, rect: Rect2, alpha: float) -> void:
@@ -458,6 +566,8 @@ func _draw_room(r: int, rect: Rect2, alpha: float) -> void:
 	col.a = alpha
 	draw_rect(rect.grow(-1.0), col)
 	draw_rect(rect.grow(-1.0), DARK, false, 2.0)
+	if alive:
+		return  # ожившая квартира — без подписей, говорит мебель
 	var label: String = tx.room_name(lv, r) if tx != null else String(lv.rooms[r]["type"])
 	_draw_label(label, rect, TEXT)
 

@@ -9,6 +9,8 @@ const JsonIo = preload("res://addons/master_core/level/json_io.gd")
 const Texts = preload("res://game/ui/texts.gd")
 const BoardScript = preload("res://game/ui/board.gd")
 const CoachScript = preload("res://game/ui/coach.gd")
+const FaceScript = preload("res://game/ui/client_face.gd")
+const Sfx = preload("res://game/ui/sfx.gd")
 
 const LESSONS := "res://levels/tutorial/lessons.json"
 const CAMPAIGN := "res://levels/packs/campaign_v0.json"
@@ -19,6 +21,9 @@ const GOLD := Color("#F2B544")
 const OK := Color("#6BD49A")
 
 var save_path := "user://progress.json"
+var win_delay := 1.6       ## пауза между победой и окном: квартира «оживает» (в тестах 0)
+var sound := true
+var haptics := true
 var tx
 var lessons: Array = []
 var orders: Array = []
@@ -32,6 +37,9 @@ var last_eval := {}
 var stats: Array = []      ## по пройденным уровням: время, ходы, отмены — для проверки на телефоне
 var last_stat := {}
 var _level_start := 0
+var _players: Array = []
+var _next_player := 0
+var _say_k := 0
 
 var title: Label
 var subtitle: Label
@@ -43,11 +51,12 @@ var picker_title: Label
 var picker_tutorial: Button
 var picker_close: Button
 var wishes_box: VBoxContainer
+var face
 var board
 var undo_btn: Button
 var reset_btn: Button
 var coach
-var win_layer: CenterContainer
+var win_layer: VBoxContainer
 var win_label: Label
 var win_stats: Label
 var win_btn: Button
@@ -106,20 +115,39 @@ func _build() -> void:
 	sb.set_content_margin_all(14)
 	wp.add_theme_stylebox_override("panel", sb)
 	col.add_child(wp)
+	var wrow := HBoxContainer.new()
+	wrow.add_theme_constant_override("separation", 14)
+	wp.add_child(wrow)
+	face = FaceScript.new()
+	face.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	wrow.add_child(face)
 	wishes_box = VBoxContainer.new()
 	wishes_box.add_theme_constant_override("separation", 6)
-	wp.add_child(wishes_box)
+	wishes_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	wrow.add_child(wishes_box)
 
 	board = BoardScript.new()
 	board.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	board.changed.connect(_on_board_changed)
+	board.placed.connect(_on_placed)
+	board.refused.connect(_on_refused)
+	board.picked.connect(func(): play("pick"))
 	col.add_child(board)
 
 	var bottom := HBoxContainer.new()
 	bottom.add_theme_constant_override("separation", 12)
 	col.add_child(bottom)
-	undo_btn = _button(bottom, func(): board.undo())
-	reset_btn = _button(bottom, func(): board.reset_all())
+	undo_btn = _button(bottom, func():
+		if board.undo():
+			play("undo"))
+	reset_btn = _button(bottom, func():
+		if board.rooms_left() < board.layout.size():
+			board.reset_all()
+			say("unhappy", "say_reset"))
+	for k in 4:
+		var pl := AudioStreamPlayer.new()
+		add_child(pl)
+		_players.append(pl)
 
 	coach = CoachScript.new()
 	coach.tx = tx
@@ -128,9 +156,20 @@ func _build() -> void:
 	coach.skipped.connect(skip_tutorial)
 	add_child(coach)
 
-	win_layer = CenterContainer.new()
+	# окно победы — внизу, поверх лотка: ожившая квартира остаётся на виду
+	win_layer = VBoxContainer.new()
 	win_layer.mouse_filter = Control.MOUSE_FILTER_STOP
 	add_child(win_layer)
+	var wgap := Control.new()
+	wgap.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	wgap.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	win_layer.add_child(wgap)
+	var wcenter := CenterContainer.new()
+	win_layer.add_child(wcenter)
+	var wbottom := Control.new()
+	wbottom.custom_minimum_size = Vector2(0, 110)
+	wbottom.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	win_layer.add_child(wbottom)
 	var wpanel := PanelContainer.new()
 	var wsb := StyleBoxFlat.new()
 	wsb.bg_color = Color("#0B1B2B")
@@ -139,7 +178,7 @@ func _build() -> void:
 	wsb.set_corner_radius_all(22)
 	wsb.set_content_margin_all(32)
 	wpanel.add_theme_stylebox_override("panel", wsb)
-	win_layer.add_child(wpanel)
+	wcenter.add_child(wpanel)
 	var wbox := VBoxContainer.new()
 	wbox.add_theme_constant_override("separation", 24)
 	wpanel.add_child(wbox)
@@ -314,15 +353,73 @@ func _load_level(d: Dictionary) -> void:
 	win_layer.visible = false
 	win_btn.visible = true
 	board.setup(lv, tx)
+	face.set_client(int(lv.seed_value) + idx * 131)
 	_level_start = Time.get_ticks_msec()
 	_update_texts()
 	_refresh()
+	face.set_base(_base_mood())
 
 
 func _on_board_changed() -> void:
+	var before: Array = last_eval.get("conds", [])
 	_refresh()
 	if last_eval.get("win", false) and not won:
 		_on_win()
+		return
+	# реакция клиента: что изменилось в желаниях после этого хода
+	var now: Array = last_eval["conds"]
+	var broken := -1
+	var gained := false
+	for k in mini(before.size(), now.size()):
+		if before[k] and not now[k] and broken < 0:
+			broken = k
+		if not before[k] and now[k]:
+			gained = true
+	if broken >= 0:
+		say("unhappy", "say_unhappy_" + String(lv.conditions[broken]["type"]))
+		play("unhappy")
+	elif gained:
+		_say_k += 1
+		say("happy", "say_happy_%d" % (_say_k % 3 + 1))
+		play("wish")
+	face.set_base(_base_mood())
+
+
+func _base_mood() -> String:
+	var conds: Array = last_eval.get("conds", [])
+	if not conds.is_empty() and conds.all(func(v): return v):
+		return "happy"
+	return "neutral"
+
+
+func _on_placed(r: int) -> void:
+	var room: Dictionary = lv.rooms[r]
+	var area: int = int(room["w"]) * int(room["h"])
+	play("snap", clampf(1.45 - area * 0.06, 0.7, 1.45))
+	if haptics and OS.has_feature("mobile"):
+		Input.vibrate_handheld(12)
+
+
+func _on_refused() -> void:
+	say("unhappy", "say_refused")
+	play("unhappy", 1.2)
+	if haptics and OS.has_feature("mobile"):
+		Input.vibrate_handheld(40)
+
+
+## Реакция клиента с фразой (ключ текста).
+func say(mood: String, key: String) -> void:
+	face.react(mood, tx.t(key))
+
+
+func play(name: String, pitch: float = 1.0) -> void:
+	if not sound or _players.is_empty():
+		return
+	var pl: AudioStreamPlayer = _players[_next_player]
+	_next_player = (_next_player + 1) % _players.size()
+	pl.stream = Sfx.get_stream(name)
+	pl.pitch_scale = pitch
+	pl.play()
 
 
 func _refresh() -> void:
@@ -376,8 +473,21 @@ func _on_win() -> void:
 	if stats.size() > 500:
 		stats.pop_front()
 	save_progress()
+	board.start_alive()
+	face.set_base("happy")
+	_say_k += 1
+	say("delighted", "say_win_%d" % (_say_k % 3 + 1))
+	play("win")
 	coach.on_win()
 	if not coach.active():
+		if win_delay > 0.0 and is_inside_tree():
+			get_tree().create_timer(win_delay).timeout.connect(_show_win_if_won)
+		else:
+			show_win()
+
+
+func _show_win_if_won() -> void:
+	if won and not win_layer.visible:
 		show_win()
 
 
