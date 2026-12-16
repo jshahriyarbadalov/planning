@@ -36,6 +36,11 @@
   "ui_win_lesson": "Lesson complete!",
   "ui_next_order": "Next order",
   "ui_all_done": "All prototype orders done!",
-  "ui_new_wish": "New wish"
+  "ui_new_wish": "New wish",
+  "ui_chapters": "Chapters",
+  "ui_pick_chapter": "Choose a chapter",
+  "ui_tutorial": "Tutorial",
+  "ui_close": "Close",
+  "ui_stats": "{t} · {m} moves · {u} undos"
  }
 }

@@ -29,10 +29,19 @@ var idx := 0               ## номер текущего урока или за
 var lv
 var won := false
 var last_eval := {}
+var stats: Array = []      ## по пройденным уровням: время, ходы, отмены — для проверки на телефоне
+var last_stat := {}
+var _level_start := 0
 
 var title: Label
 var subtitle: Label
 var lang_btn: Button
+var chapters_btn: Button
+var picker_layer: CenterContainer
+var picker_grid: GridContainer
+var picker_title: Label
+var picker_tutorial: Button
+var picker_close: Button
 var wishes_box: VBoxContainer
 var board
 var undo_btn: Button
@@ -40,6 +49,7 @@ var reset_btn: Button
 var coach
 var win_layer: CenterContainer
 var win_label: Label
+var win_stats: Label
 var win_btn: Button
 
 
@@ -78,6 +88,11 @@ func _build() -> void:
 	titles.add_child(title)
 	subtitle = _label(22, MUTED)
 	titles.add_child(subtitle)
+	chapters_btn = Button.new()
+	chapters_btn.custom_minimum_size = Vector2(120, 64)
+	chapters_btn.add_theme_font_size_override("font_size", 22)
+	chapters_btn.pressed.connect(open_picker)
+	top.add_child(chapters_btn)
 	lang_btn = Button.new()
 	lang_btn.custom_minimum_size = Vector2(96, 64)
 	lang_btn.add_theme_font_size_override("font_size", 24)
@@ -131,12 +146,16 @@ func _build() -> void:
 	win_label = _label(40, GOLD)
 	win_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	wbox.add_child(win_label)
+	win_stats = _label(24, MUTED)
+	win_stats.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	wbox.add_child(win_stats)
 	win_btn = Button.new()
 	win_btn.custom_minimum_size = Vector2(360, 80)
 	win_btn.add_theme_font_size_override("font_size", 30)
 	win_btn.pressed.connect(_on_next)
 	wbox.add_child(win_btn)
 	win_layer.visible = false
+	_build_picker()
 	resized.connect(layout_layers)
 	layout_layers()
 
@@ -147,6 +166,71 @@ func layout_layers() -> void:
 		if c is Control:
 			c.position = Vector2.ZERO
 			c.size = size
+
+
+## Выбор главы — для проверки прототипа на телефоне все главы открыты.
+func _build_picker() -> void:
+	picker_layer = CenterContainer.new()
+	picker_layer.mouse_filter = Control.MOUSE_FILTER_STOP
+	add_child(picker_layer)
+	var pp := PanelContainer.new()
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color("#0B1B2B")
+	sb.border_color = GOLD
+	sb.set_border_width_all(3)
+	sb.set_corner_radius_all(22)
+	sb.set_content_margin_all(28)
+	pp.add_theme_stylebox_override("panel", sb)
+	picker_layer.add_child(pp)
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", 18)
+	pp.add_child(box)
+	picker_title = _label(32, GOLD)
+	box.add_child(picker_title)
+	picker_grid = GridContainer.new()
+	picker_grid.columns = 5
+	picker_grid.add_theme_constant_override("h_separation", 10)
+	picker_grid.add_theme_constant_override("v_separation", 10)
+	box.add_child(picker_grid)
+	for ch in 20:
+		var b := Button.new()
+		b.text = str(ch + 1)
+		b.custom_minimum_size = Vector2(100, 76)
+		b.add_theme_font_size_override("font_size", 28)
+		b.pressed.connect(pick_chapter.bind(ch + 1))
+		picker_grid.add_child(b)
+	picker_tutorial = Button.new()
+	picker_tutorial.custom_minimum_size = Vector2(0, 72)
+	picker_tutorial.add_theme_font_size_override("font_size", 26)
+	picker_tutorial.pressed.connect(pick_tutorial)
+	box.add_child(picker_tutorial)
+	picker_close = Button.new()
+	picker_close.flat = true
+	picker_close.custom_minimum_size = Vector2(0, 64)
+	picker_close.add_theme_font_size_override("font_size", 24)
+	picker_close.pressed.connect(func(): picker_layer.visible = false)
+	box.add_child(picker_close)
+	picker_layer.visible = false
+
+
+func open_picker() -> void:
+	picker_title.text = tx.t("ui_pick_chapter")
+	picker_tutorial.text = tx.t("ui_tutorial")
+	picker_close.text = tx.t("ui_close")
+	picker_layer.visible = true
+
+
+func pick_chapter(ch: int) -> void:
+	picker_layer.visible = false
+	var j := clampi((ch - 1) * 10, 0, maxi(0, orders.size() - 1))
+	if orders.is_empty():
+		return
+	load_order(j)
+
+
+func pick_tutorial() -> void:
+	picker_layer.visible = false
+	load_lesson(0)
 
 
 func _label(fs: int, col: Color) -> Label:
@@ -182,10 +266,12 @@ func _load_progress() -> void:
 		order = int(p.get("order", 0))
 		if p.has("lang"):
 			tx.set_lang(String(p["lang"]))
+		if p.get("stats") is Array:
+			stats = p["stats"]
 
 
 func save_progress() -> void:
-	JsonIo.write(save_path, {"lesson": lesson, "order": order, "lang": tx.lang})
+	JsonIo.write(save_path, {"lesson": lesson, "order": order, "lang": tx.lang, "stats": stats})
 
 
 # ---------- ход игры ----------
@@ -199,6 +285,7 @@ func start_current() -> void:
 		mode = "done"
 		coach.stop()
 		win_label.text = tx.t("ui_all_done")
+		win_stats.visible = false
 		win_btn.visible = false
 		win_layer.visible = true
 
@@ -227,6 +314,7 @@ func _load_level(d: Dictionary) -> void:
 	win_layer.visible = false
 	win_btn.visible = true
 	board.setup(lv, tx)
+	_level_start = Time.get_ticks_msec()
 	_update_texts()
 	_refresh()
 
@@ -279,6 +367,14 @@ func _on_win() -> void:
 		lesson = maxi(lesson, idx + 1)
 	elif mode == "order":
 		order = maxi(order, idx + 1)
+	last_stat = {
+		"kind": mode, "n": idx + 1, "size": "%d×%d" % [lv.w, lv.h],
+		"ms": Time.get_ticks_msec() - _level_start,
+		"moves": board.moves, "undos": board.undos, "resets": board.resets,
+	}
+	stats.append(last_stat)
+	if stats.size() > 500:
+		stats.pop_front()
 	save_progress()
 	coach.on_win()
 	if not coach.active():
@@ -293,7 +389,17 @@ func _on_coach_finished() -> void:
 func show_win() -> void:
 	win_label.text = tx.t("ui_win_lesson" if mode == "lesson" else "ui_win")
 	win_btn.text = tx.t("ui_next" if mode == "lesson" else "ui_next_order")
+	win_stats.text = stats_text(last_stat)
+	win_stats.visible = not last_stat.is_empty()
 	win_layer.visible = true
+
+
+## «0:42 · ходов 9 · отмен 2»
+func stats_text(st: Dictionary) -> String:
+	if st.is_empty():
+		return ""
+	var sec := int(st["ms"]) / 1000
+	return tx.t("ui_stats", {"t": "%d:%02d" % [sec / 60, sec % 60], "m": st["moves"], "u": st["undos"]})
 
 
 func _on_next() -> void:
@@ -328,6 +434,7 @@ func set_lang(l: String) -> void:
 
 func _update_texts() -> void:
 	lang_btn.text = tx.lang.to_upper()
+	chapters_btn.text = tx.t("ui_chapters")
 	undo_btn.text = tx.t("ui_undo")
 	reset_btn.text = tx.t("ui_reset")
 	if mode == "lesson":

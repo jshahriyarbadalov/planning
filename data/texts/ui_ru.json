@@ -36,6 +36,11 @@
   "ui_win_lesson": "Урок пройден!",
   "ui_next_order": "Следующий заказ",
   "ui_all_done": "Все заказы прототипа выполнены!",
-  "ui_new_wish": "Новое желание"
+  "ui_new_wish": "Новое желание",
+  "ui_chapters": "Главы",
+  "ui_pick_chapter": "Выбери главу",
+  "ui_tutorial": "Обучение",
+  "ui_close": "Закрыть",
+  "ui_stats": "{t} · ходов {m} · отмен {u}"
  }
 }
