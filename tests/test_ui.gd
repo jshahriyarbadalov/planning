@@ -6,6 +6,7 @@ extends "res://tests/test_case.gd"
 const Texts = preload("res://game/ui/texts.gd")
 const PlanLevel = preload("res://game/logic/plan_level.gd")
 const SAVE := "user://test_progress_ui.json"
+const Stars = preload("res://game/logic/stars.gd")
 
 
 func _make(fresh: bool = true) -> Control:
@@ -350,5 +351,48 @@ func test_client_look_depends_on_order() -> bool:
 		g.load_order(j)
 		looks["%s|%s|%s|%s" % [g.face.skin, g.face.hair, g.face.shirt, g.face.long_hair]] = true
 	check(looks.size() >= 5, "у заказов разные клиенты (%d видов на 12 заказов)" % looks.size())
+	_free(g)
+	return ok()
+
+
+## Звёзды: за минимум ходов — три; лучший результат не портится повтором; видны в выборе глав.
+func test_stars_on_win_and_best() -> bool:
+	var g := _make()
+	g.skip_tutorial()
+	var lv = g.lv
+	for r in lv.rooms.size():
+		var p: Dictionary = lv.solution[r]
+		g.board.place(r, p["x"], p["y"], p["rot"])
+	check(g.won, "заказ 1 выигран")
+	check_eq(g.last_stat["stars"], 3, "ходов = комнат — три звезды")
+	check(g.win_stars.visible and g.win_stars.shown == 3, "в окне три звезды")
+	check(g.win_par.text.contains(str(lv.rooms.size())), "минимум ходов показан: %s" % g.win_par.text)
+	# переиграть заказ 1 хуже — лучший результат остаётся
+	g.load_order(0)
+	var n: int = lv.rooms.size()
+	for k in Stars.two_star_limit(n) + 1:
+		g.board.place(0, lv.solution[0]["x"], lv.solution[0]["y"], lv.solution[0]["rot"])
+		g.board.remove(0)
+	for r in lv.rooms.size():
+		var p: Dictionary = lv.solution[r]
+		g.board.place(r, p["x"], p["y"], p["rot"])
+	check(g.won, "выигран повторно")
+	check_eq(g.last_stat["stars"], 1, "много ходов — одна звезда")
+	check_eq(int(g.best_stars["0"]), 3, "лучший результат сохранён")
+	g.open_picker()
+	var cnt: Label = g.picker_grid.get_child(0).find_child("Count", true, false)
+	check_eq(cnt.text, "3/30", "звёзды главы 1 в выборе глав")
+	_free(g)
+	var g2 := _make(false)
+	check_eq(int(g2.best_stars.get("0", 0)), 3, "звёзды пережили перезапуск")
+	_free(g2)
+	return ok()
+
+
+func test_no_stars_in_lessons() -> bool:
+	var g := _make()
+	g.board.place(0, 0, 0, 0)
+	g.board.place(1, 1, 0, 0)
+	check(not g.win_stars.visible, "в уроках звёзд нет")
 	_free(g)
 	return ok()

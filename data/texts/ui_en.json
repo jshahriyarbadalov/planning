@@ -58,6 +58,7 @@
   "say_unhappy_sun": "It's so dark here!",
   "say_unhappy_far": "Too close to the door!",
   "say_unhappy_avoid": "Through that room? No!",
-  "say_unhappy_wet": "Wet rooms belong together!"
+  "say_unhappy_wet": "Wet rooms belong together!",
+  "ui_par": "fewest moves: {p}"
  }
 }

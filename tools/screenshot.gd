@@ -96,8 +96,13 @@ func _process(_delta: float) -> bool:
 					g.board.place(r, p["x"], p["y"], p["rot"])
 			_t_alive = Time.get_ticks_msec()
 		_:
-			if _t_alive > 0 and Time.get_ticks_msec() - _t_alive > 2600:
+			if _t_alive > 0 and Time.get_ticks_msec() - _t_alive > 3200:
 				_shot("7_alive")
+				g.win_layer.visible = false
+				g.open_picker()
+				_t_alive = -Time.get_ticks_msec()
+			elif _t_alive < 0 and Time.get_ticks_msec() + _t_alive > 400:
+				_shot("8_chapters_stars")
 				return true
 	return false
 
