@@ -42,6 +42,9 @@ var layout: Array = []     ## по комнате: {"x","y","rot"} или null
 var tray_rot := PackedByteArray()
 var locked := false        ## ввод выключен (окно победы)
 var undo_stack: Array = []
+var moves := 0             ## ходов на плане: поставить, сдвинуть, повернуть, убрать
+var undos := 0
+var resets := 0
 
 # геометрия (пересчитывается в _relayout)
 var cell := 48.0
@@ -73,6 +76,9 @@ func setup(level, texts) -> void:
 	tray_rot = PackedByteArray()
 	tray_rot.resize(lv.rooms.size())
 	undo_stack = []
+	moves = 0
+	undos = 0
+	resets = 0
 	locked = false
 	_press = false
 	_drag = false
@@ -201,6 +207,7 @@ func place(r: int, x: int, y: int, rot: int) -> bool:
 	if not fits(r, x, y, rot, r):
 		return false
 	_push_undo()
+	moves += 1
 	layout[r] = {"x": x, "y": y, "rot": rot & 1}
 	_after_change()
 	return true
@@ -210,6 +217,7 @@ func remove(r: int) -> void:
 	if layout[r] == null:
 		return
 	_push_undo()
+	moves += 1
 	tray_rot[r] = layout[r]["rot"]
 	layout[r] = null
 	_after_change()
@@ -230,6 +238,7 @@ func rotate_room(r: int) -> bool:
 	if not fits(r, p["x"], p["y"], nr, r):
 		return false
 	_push_undo()
+	moves += 1
 	layout[r] = {"x": p["x"], "y": p["y"], "rot": nr}
 	_after_change()
 	return true
@@ -238,6 +247,7 @@ func rotate_room(r: int) -> bool:
 func undo() -> bool:
 	if undo_stack.is_empty():
 		return false
+	undos += 1
 	var s: Array = undo_stack.pop_back()
 	layout = s[0]
 	tray_rot = s[1]
@@ -249,6 +259,7 @@ func reset_all() -> void:
 	if layout.all(func(p): return p == null):
 		return
 	_push_undo()
+	resets += 1
 	for r in layout.size():
 		layout[r] = null
 	_after_change()

@@ -1,7 +1,7 @@
 ## Скриншоты экрана в настоящем запуске (не headless), для ревью и PR:
 ##   xvfb-run -s "-screen 0 720x1280x24" godot --rendering-driver opengl3 -s tools/screenshot.gd -- <папка>
 ## Сцены: урок 1 с наставником; заказ с карточкой нового условия; заказ в процессе
-## с комнатой «в руке»; окно победы урока. Печатает рамку цели наставника.
+## с комнатой «в руке»; окно победы урока со статистикой; выбор главы. Печатает рамку цели наставника.
 extends SceneTree
 
 var out_dir := "user://shots"
@@ -63,6 +63,10 @@ func _process(_delta: float) -> bool:
 			g.board.place(1, 1, 0, 0)
 		38:
 			_shot("4_win")
+			g.win_layer.visible = false
+			g.open_picker()
+		44:
+			_shot("5_chapters")
 			return true
 	return false
 

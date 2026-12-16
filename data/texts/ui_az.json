@@ -36,6 +36,11 @@
   "ui_win_lesson": "Dərs keçildi!",
   "ui_next_order": "Növbəti sifariş",
   "ui_all_done": "Prototipin bütün sifarişləri hazırdır!",
-  "ui_new_wish": "Yeni istək"
+  "ui_new_wish": "Yeni istək",
+  "ui_chapters": "Fəsillər",
+  "ui_pick_chapter": "Fəsil seç",
+  "ui_tutorial": "Təlim",
+  "ui_close": "Bağla",
+  "ui_stats": "{t} · {m} gediş · {u} geri alma"
  }
 }

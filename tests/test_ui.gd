@@ -237,3 +237,48 @@ func test_condition_texts_complete() -> bool:
 				check(not s.contains("{") and not s.begins_with("cond_"), "%s: «%s»" % [lang, s])
 	_free(g)
 	return ok()
+
+
+## Окно победы показывает время, ходы и отмены; они сохраняются для проверки на телефоне.
+func test_stats_on_win() -> bool:
+	var g := _make()
+	var b = g.board
+	b.place(0, 0, 0, 0)
+	b.place(1, 1, 0, 0)  # победа сразу — проверим отдельным уровнем ниже
+	check(g.won, "победа")
+	check_eq(g.last_stat["moves"], 2, "ходов")
+	g.load_lesson(1)
+	b.place(0, 0, 0, 0)
+	b.reset_all()
+	b.undo()
+	b.place(1, 1, 0, 1)
+	check(g.won, "победа в уроке 2")
+	check_eq(g.last_stat["moves"], 2, "ходов в уроке 2")
+	check_eq(g.last_stat["undos"], 1, "отмен")
+	check_eq(g.last_stat["resets"], 1, "«Сначала»")
+	check(g.win_stats.visible, "строка статистики видна")
+	check(g.win_stats.text.contains("ходов 2") and g.win_stats.text.contains("отмен 1"), "текст: %s" % g.win_stats.text)
+	check_eq(g.stats.size(), 2, "записей статистики")
+	_free(g)
+	var g2 := _make(false)
+	check_eq(g2.stats.size(), 2, "статистика пережила перезапуск")
+	_free(g2)
+	return ok()
+
+
+func test_chapter_picker() -> bool:
+	var g := _make()
+	check_eq(g.chapters_btn.text, "Главы", "кнопка глав")
+	g.chapters_btn.pressed.emit()
+	check(g.picker_layer.visible, "выбор главы открыт")
+	check_eq(g.picker_grid.get_child_count(), 20, "20 глав")
+	g.picker_grid.get_child(7).pressed.emit()
+	check(not g.picker_layer.visible, "выбор закрылся")
+	check_eq(g.mode, "order", "кампания")
+	check_eq(g.title.text, "Заказ 71", "глава 8 начинается с заказа 71")
+	g.chapters_btn.pressed.emit()
+	g.picker_tutorial.pressed.emit()
+	check_eq(g.mode, "lesson", "вернулись к обучению")
+	check_eq(g.idx, 0, "с первого урока")
+	_free(g)
+	return ok()
