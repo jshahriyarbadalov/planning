@@ -11,6 +11,7 @@ const BoardScript = preload("res://game/ui/board.gd")
 const CoachScript = preload("res://game/ui/coach.gd")
 const FaceScript = preload("res://game/ui/client_face.gd")
 const Sfx = preload("res://game/ui/sfx.gd")
+const Stars = preload("res://game/logic/stars.gd")
 
 const LESSONS := "res://levels/tutorial/lessons.json"
 const CAMPAIGN := "res://levels/packs/campaign_v0.json"
@@ -35,6 +36,7 @@ var lv
 var won := false
 var last_eval := {}
 var stats: Array = []      ## по пройденным уровням: время, ходы, отмены — для проверки на телефоне
+var best_stars := {}       ## номер заказа (строкой) → лучшие звёзды
 var last_stat := {}
 var _level_start := 0
 var _players: Array = []
@@ -59,6 +61,8 @@ var coach
 var win_layer: VBoxContainer
 var win_label: Label
 var win_stats: Label
+var win_stars
+var win_par: Label
 var win_btn: Button
 
 
@@ -185,9 +189,17 @@ func _build() -> void:
 	win_label = _label(40, GOLD)
 	win_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	wbox.add_child(win_label)
+	win_stars = StarRow.new()
+	win_stars.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	win_stars.star.connect(func(): play("star", 1.0 + 0.12 * win_stars.shown))
+	win_stars.visible = false
+	wbox.add_child(win_stars)
 	win_stats = _label(24, MUTED)
 	win_stats.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	wbox.add_child(win_stats)
+	win_par = _label(20, MUTED)
+	win_par.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	wbox.add_child(win_par)
 	win_btn = Button.new()
 	win_btn.custom_minimum_size = Vector2(360, 80)
 	win_btn.add_theme_font_size_override("font_size", 30)
@@ -233,10 +245,29 @@ func _build_picker() -> void:
 	box.add_child(picker_grid)
 	for ch in 20:
 		var b := Button.new()
-		b.text = str(ch + 1)
-		b.custom_minimum_size = Vector2(100, 76)
-		b.add_theme_font_size_override("font_size", 28)
+		b.custom_minimum_size = Vector2(100, 92)
 		b.pressed.connect(pick_chapter.bind(ch + 1))
+		var inner := VBoxContainer.new()
+		inner.set_anchors_preset(Control.PRESET_FULL_RECT)
+		inner.alignment = BoxContainer.ALIGNMENT_CENTER
+		inner.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		b.add_child(inner)
+		var num := _label(28, Color.WHITE)
+		num.text = str(ch + 1)
+		num.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		inner.add_child(num)
+		var badge := HBoxContainer.new()
+		badge.alignment = BoxContainer.ALIGNMENT_CENTER
+		badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		inner.add_child(badge)
+		var icon := StarRow.new()
+		icon.count = 1
+		icon.star_r = 9.0
+		icon.shown = 1
+		badge.add_child(icon)
+		var cnt := _label(16, MUTED)
+		cnt.name = "Count"
+		badge.add_child(cnt)
 		picker_grid.add_child(b)
 	picker_tutorial = Button.new()
 	picker_tutorial.custom_minimum_size = Vector2(0, 72)
@@ -253,10 +284,21 @@ func _build_picker() -> void:
 
 
 func open_picker() -> void:
+	for ch in 20:
+		var cnt: Label = picker_grid.get_child(ch).find_child("Count", true, false)
+		cnt.text = "%d/30" % chapter_stars(ch + 1)
 	picker_title.text = tx.t("ui_pick_chapter")
 	picker_tutorial.text = tx.t("ui_tutorial")
 	picker_close.text = tx.t("ui_close")
 	picker_layer.visible = true
+
+
+## Сумма лучших звёзд за 10 заказов главы.
+func chapter_stars(ch: int) -> int:
+	var n := 0
+	for j in range((ch - 1) * 10, ch * 10):
+		n += int(best_stars.get(str(j), 0))
+	return n
 
 
 func pick_chapter(ch: int) -> void:
@@ -307,10 +349,12 @@ func _load_progress() -> void:
 			tx.set_lang(String(p["lang"]))
 		if p.get("stats") is Array:
 			stats = p["stats"]
+		if p.get("stars") is Dictionary:
+			best_stars = p["stars"]
 
 
 func save_progress() -> void:
-	JsonIo.write(save_path, {"lesson": lesson, "order": order, "lang": tx.lang, "stats": stats})
+	JsonIo.write(save_path, {"lesson": lesson, "order": order, "lang": tx.lang, "stats": stats, "stars": best_stars})
 
 
 # ---------- ход игры ----------
@@ -325,6 +369,8 @@ func start_current() -> void:
 		coach.stop()
 		win_label.text = tx.t("ui_all_done")
 		win_stats.visible = false
+		win_stars.visible = false
+		win_par.visible = false
 		win_btn.visible = false
 		win_layer.visible = true
 
@@ -468,7 +514,12 @@ func _on_win() -> void:
 		"kind": mode, "n": idx + 1, "size": "%d×%d" % [lv.w, lv.h],
 		"ms": Time.get_ticks_msec() - _level_start,
 		"moves": board.moves, "undos": board.undos, "resets": board.resets,
+		"rooms": lv.rooms.size(),
+		"stars": Stars.stars(board.moves, lv.rooms.size()) if mode == "order" else 0,
 	}
+	if mode == "order":
+		var key := str(idx)
+		best_stars[key] = maxi(int(best_stars.get(key, 0)), int(last_stat["stars"]))
 	stats.append(last_stat)
 	if stats.size() > 500:
 		stats.pop_front()
@@ -501,7 +552,13 @@ func show_win() -> void:
 	win_btn.text = tx.t("ui_next" if mode == "lesson" else "ui_next_order")
 	win_stats.text = stats_text(last_stat)
 	win_stats.visible = not last_stat.is_empty()
+	var st := int(last_stat.get("stars", 0))
+	win_stars.visible = st > 0
+	win_par.visible = st > 0
+	win_par.text = tx.t("ui_par", {"p": Stars.par(int(last_stat.get("rooms", 0)))})
 	win_layer.visible = true
+	if st > 0:
+		win_stars.show_stars(st, win_delay > 0.0 and is_inside_tree())
 
 
 ## «0:42 · ходов 9 · отмен 2»
@@ -579,6 +636,49 @@ func target_rect(t: String) -> Rect2:
 	if r.size == Vector2.ZERO:
 		return r
 	return Rect2(r.position + board.global_position - global_position, r.size)
+
+
+## Ряд звёзд, нарисованных кодом (в шрифте нет ★). show_stars(n, true) зажигает
+## их по одной с сигналом star — игра играет звук.
+class StarRow extends Control:
+	signal star
+	var count := 3
+	var shown := 0
+	var star_r := 26.0
+
+	func _init() -> void:
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	func _notification(what: int) -> void:
+		if what == NOTIFICATION_READY or what == NOTIFICATION_THEME_CHANGED:
+			custom_minimum_size = Vector2(count * star_r * 2.4, star_r * 2.2)
+
+	func show_stars(n: int, animate: bool) -> void:
+		custom_minimum_size = Vector2(count * star_r * 2.4, star_r * 2.2)
+		if not animate:
+			shown = n
+			queue_redraw()
+			return
+		shown = 0
+		queue_redraw()
+		for k in n:
+			get_tree().create_timer(0.25 + 0.3 * k).timeout.connect(func():
+				shown = k + 1
+				star.emit()
+				queue_redraw())
+
+	func _draw() -> void:
+		for k in count:
+			var c := Vector2(star_r * 1.2 + k * star_r * 2.4, star_r * 1.1)
+			var lit := k < shown
+			draw_colored_polygon(star_points(c, star_r, star_r * 0.45), Color("#F2B544") if lit else Color("#2B4A68"))
+
+	static func star_points(c: Vector2, ro: float, ri: float) -> PackedVector2Array:
+		var pts := PackedVector2Array()
+		for i in 10:
+			var a := -PI / 2.0 + i * PI / 5.0
+			pts.append(c + Vector2.from_angle(a) * (ro if i % 2 == 0 else ri))
+		return pts
 
 
 ## Кружок статуса желания: зелёный с галочкой — выполнено, пустой — нет.

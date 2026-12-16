@@ -58,6 +58,7 @@
   "say_unhappy_sun": "Тут же темно!",
   "say_unhappy_far": "Слишком близко к двери!",
   "say_unhappy_avoid": "Через эту комнату? Нет!",
-  "say_unhappy_wet": "Мокрые зоны — вместе!"
+  "say_unhappy_wet": "Мокрые зоны — вместе!",
+  "ui_par": "минимум ходов: {p}"
  }
 }

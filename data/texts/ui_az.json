@@ -58,6 +58,7 @@
   "say_unhappy_sun": "Burada qaranlıqdır!",
   "say_unhappy_far": "Qapıya çox yaxındır!",
   "say_unhappy_avoid": "O otaqdan keçib? Yox!",
-  "say_unhappy_wet": "Yaş zonalar birlikdə olsun!"
+  "say_unhappy_wet": "Yaş zonalar birlikdə olsun!",
+  "ui_par": "ən az gediş: {p}"
  }
 }
