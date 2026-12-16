@@ -1,0 +1,239 @@
+extends "res://tests/test_case.gd"
+
+## Тесты экрана headless: настоящие жесты (нажать → провести → отпустить), касания,
+## отмена, победа, наставник, карточка нового условия, языки, прогресс.
+
+const Texts = preload("res://game/ui/texts.gd")
+const PlanLevel = preload("res://game/logic/plan_level.gd")
+const SAVE := "user://test_progress_ui.json"
+
+
+func _make(fresh: bool = true) -> Control:
+	if fresh and FileAccess.file_exists(SAVE):
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(SAVE))
+	var g: Control = load("res://game/ui/game.tscn").instantiate()
+	g.save_path = SAVE
+	tree.root.add_child(g)
+	if g.board == null:
+		g._ready()
+	g.set_anchors_preset(Control.PRESET_TOP_LEFT)
+	g.size = Vector2(720, 1280)
+	if fresh:
+		g.set_lang("ru")
+	_layout(g)
+	return g
+
+
+func _layout(g: Control) -> void:
+	g.layout_layers()
+	_sort(g)
+	g.board.size = Vector2(688, 860)
+	g.board._relayout()
+	g.coach.retarget()
+
+
+## Тесты идут до запуска дерева сцен: контейнеры не раскладываются. Поле получает
+## размер как на телефоне 720×1280 вручную; рамку вокруг желаний проверяет запуск
+## со скриншотом (tools/screenshot.gd).
+func _sort(n: Node) -> void:
+	if n is Container:
+		n.notification(Container.NOTIFICATION_SORT_CHILDREN)
+	for c in n.get_children():
+		_sort(c)
+
+
+func _free(g: Control) -> void:
+	tree.root.remove_child(g)
+	g.free()
+
+
+## Точка, отпустив в которой комнату r (хват за центр), получим левый верхний угол в клетке (x, y).
+func _drop_point(b, r: int, x: int, y: int, rot: int) -> Vector2:
+	var s: Vector2 = b._room_size(r, rot) * b.cell
+	return b.origin + Vector2(x, y) * b.cell + s / 2.0 + Vector2(0, b.cell * 0.5)
+
+
+func test_starts_with_lesson() -> bool:
+	var g := _make()
+	check_eq(g.mode, "lesson", "начинаем с обучения")
+	check_eq(g.title.text, "Урок 1 из 5", "заголовок")
+	check(g.coach.active(), "наставник показан")
+	check_eq(g.coach.label.text, Texts.new("ru").t("tut_plan"), "первая карточка")
+	check_eq(g.board.tray_slots.size(), 2, "в лотке 2 комнаты")
+	_free(g)
+	return ok()
+
+
+func test_drag_from_tray_to_plan() -> bool:
+	var g := _make()
+	var b = g.board
+	var from: Vector2 = b.tray_slots[0].get_center()
+	b.gesture(from, _drop_point(b, 0, 0, 0, 0))
+	check_eq(b.layout[0], {"x": 0, "y": 0, "rot": 0}, "прихожая встала в угол")
+	check_eq(b.tray_slots.size(), 1, "в лотке осталась 1 комната")
+	# мимо плана — комната остаётся в лотке
+	b.gesture(b.tray_slots[1].get_center(), Vector2(5, 5))
+	check(b.layout[1] == null, "отпущенная мимо осталась в лотке")
+	# с плана мимо — возвращается в лоток
+	b.gesture(b.room_rect(0).get_center(), Vector2(700, 1100))
+	check(b.layout[0] == null, "унесённая с плана вернулась в лоток")
+	_free(g)
+	return ok()
+
+
+func test_drag_on_occupied_is_refused() -> bool:
+	var g := _make()
+	var b = g.board
+	check(b.place(1, 1, 0, 0), "гостиная справа")
+	b.gesture(b.tray_slots[0].get_center(), _drop_point(b, 0, 1, 0, 0))
+	check(b.layout[0] == null, "на занятое место не ставится")
+	_free(g)
+	return ok()
+
+
+func test_tap_rotates() -> bool:
+	var g := _make()
+	g.load_lesson(1)
+	_layout(g)
+	var b = g.board
+	check_eq(b.tray_rot[1], 0, "коридор в лотке стоит вертикально")
+	b.tap(b.tray_slots[1].get_center())
+	check_eq(b.tray_rot[1], 1, "касание в лотке поворачивает")
+	b.gesture(b.tray_slots[1].get_center(), _drop_point(b, 1, 1, 0, 1))
+	check_eq(b.layout[1], {"x": 1, "y": 0, "rot": 1}, "повёрнутый коридор встал")
+	b.tap(b.room_rect(1).get_center())
+	check_eq(b.layout[1]["rot"], 1, "на плане не поворачивается, если повёрнутый не влезает")
+	_free(g)
+	return ok()
+
+
+func test_undo_and_reset() -> bool:
+	var g := _make()
+	var b = g.board
+	check(b.place(0, 0, 0, 0), "поставили")
+	check(b.place(1, 1, 0, 0), "поставили вторую")
+	check(b.undo(), "отмена")
+	check(b.layout[1] == null and b.layout[0] != null, "отменён последний ход")
+	b.reset_all()
+	check(b.layout[0] == null, "«Сначала» убирает всё")
+	check(b.undo(), "и это отменяется")
+	check(b.layout[0] != null, "вернулось")
+	_free(g)
+	return ok()
+
+
+func test_lesson_win_flow() -> bool:
+	var g := _make()
+	g.coach.next()
+	g.coach.next()  # третий шаг ждёт победы
+	check(g.coach.waiting_win(), "шаг ждёт победы")
+	check(not g.coach.next_btn.visible, "без кнопки «Дальше»")
+	g.board.place(0, 0, 0, 0)
+	g.board.place(1, 1, 0, 0)
+	check(g.won, "победа")
+	check(g.board.locked, "поле заблокировано")
+	check(g.win_layer.visible, "окно победы")
+	check_eq(g.win_label.text, "Урок пройден!", "текст победы")
+	g.win_btn.pressed.emit()
+	check_eq(g.idx, 1, "открылся урок 2")
+	check(not g.win_layer.visible, "окно победы закрыто")
+	_free(g)
+	# прогресс сохранился
+	var g2 := _make(false)
+	check_eq(g2.mode, "lesson", "после перезапуска — обучение")
+	check_eq(g2.idx, 1, "с урока 2")
+	_free(g2)
+	return ok()
+
+
+func test_all_lessons_through_ui() -> bool:
+	var g := _make()
+	for i in g.lessons.size():
+		check_eq(g.idx, i, "урок %d" % (i + 1))
+		var lv = g.lv
+		for r in lv.rooms.size():
+			var p: Dictionary = lv.solution[r]
+			check(g.board.place(r, p["x"], p["y"], p["rot"]), "урок %d: комната %d встала" % [i + 1, r])
+		check(g.won, "урок %d выигран" % (i + 1))
+		while g.coach.active():
+			g.coach.next()
+		check(g.win_layer.visible, "урок %d: окно победы" % (i + 1))
+		g.win_btn.pressed.emit()
+	check_eq(g.mode, "order", "после уроков — кампания")
+	check_eq(g.title.text, "Заказ 1", "первый заказ")
+	_free(g)
+	return ok()
+
+
+func test_wishes_update() -> bool:
+	var g := _make()
+	g.load_lesson(2)  # окно
+	check(not g.wish_ok(0), "окна у кухни пока нет")
+	check(g.board.place(1, 1, 0, 0), "кухня под окном")
+	check(g.wish_ok(0), "желание выполнено")
+	var dot = g.wishes_box.get_child(0).get_child(0)
+	check(dot.ok, "кружок стал зелёным")
+	_free(g)
+	return ok()
+
+
+func test_skip_and_intro_card() -> bool:
+	var g := _make()
+	g.skip_tutorial()
+	check_eq(g.mode, "order", "обучение пропущено")
+	check(not g.coach.active(), "у первого заказа нет карточки")
+	g.load_order(3)  # №4 — первое «рядом с»
+	_layout(g)
+	check(g.coach.active(), "карточка нового условия")
+	check_eq(g.coach.head.text, "Новое желание", "заголовок карточки")
+	check_eq(g.coach.label.text, Texts.new("ru").t("intro_adjacent"), "текст карточки")
+	check_eq(String(g.coach.steps[0]["target"]), "wishes", "подсвечиваются желания")
+	_free(g)
+	return ok()
+
+
+func test_coach_targets() -> bool:
+	var g := _make()
+	for i in g.lessons.size():
+		g.load_lesson(i)
+		_layout(g)
+		for st in g.lessons[i]["steps"]:
+			if String(st["target"]) == "wishes":
+				continue  # контейнер — см. комментарий к _sort
+			var r: Rect2 = g.target_rect(String(st["target"]))
+			check(r.size != Vector2.ZERO, "урок %d: цель %s найдена" % [i + 1, st["target"]])
+	_free(g)
+	return ok()
+
+
+func test_language_switch() -> bool:
+	var g := _make()
+	g.set_lang("az")
+	check_eq(g.title.text, "Dərs 1 / 5", "заголовок по-азербайджански")
+	check_eq(g.undo_btn.text, "Geri al", "кнопка по-азербайджански")
+	check_eq(g.lang_btn.text, "AZ", "кнопка языка")
+	g.cycle_lang()
+	check_eq(g.tx.lang, "ru", "az → ru")
+	g.cycle_lang()
+	check_eq(g.undo_btn.text, "Undo", "ru → en")
+	_free(g)
+	return ok()
+
+
+## Все подписи условий кампании и уроков — без пропущенных подстановок, на 3 языках.
+func test_condition_texts_complete() -> bool:
+	var g := _make()
+	var all_levels: Array = g.orders.duplicate()
+	for les in g.lessons:
+		all_levels.append(les["level"])
+	for lang in Texts.LANGS:
+		var t = Texts.new(lang)
+		for typ in PlanLevel.ROOM_TYPES:
+			check(t.has("room_" + typ), "%s: нет названия %s" % [lang, typ])
+		for d in all_levels:
+			var lv = PlanLevel.from_dict(d)
+			for c in lv.conditions:
+				var s: String = t.condition(lv, c)
+				check(not s.contains("{") and not s.begins_with("cond_"), "%s: «%s»" % [lang, s])
+	_free(g)
+	return ok()
