@@ -41,6 +41,23 @@
   "ui_pick_chapter": "Выбери главу",
   "ui_tutorial": "Обучение",
   "ui_close": "Закрыть",
-  "ui_stats": "{t} · ходов {m} · отмен {u}"
+  "ui_stats": "{t} · ходов {m} · отмен {u}",
+  "say_happy_1": "Отлично!",
+  "say_happy_2": "Вот это мне нравится!",
+  "say_happy_3": "Да, именно так!",
+  "say_win_1": "Спасибо, мастер!",
+  "say_win_2": "Мечта, а не квартира!",
+  "say_win_3": "Сразу переезжаем!",
+  "say_refused": "Туда не влезет!",
+  "say_reset": "Начнём сначала?",
+  "say_unhappy_window": "А где окно?!",
+  "say_unhappy_entrance": "Прихожая — у двери!",
+  "say_unhappy_riser": "Трубы так не дотянуть!",
+  "say_unhappy_adjacent": "Они же должны быть рядом!",
+  "say_unhappy_not_adjacent": "Только не через стену!",
+  "say_unhappy_sun": "Тут же темно!",
+  "say_unhappy_far": "Слишком близко к двери!",
+  "say_unhappy_avoid": "Через эту комнату? Нет!",
+  "say_unhappy_wet": "Мокрые зоны — вместе!"
  }
 }

@@ -41,6 +41,23 @@
   "ui_pick_chapter": "Choose a chapter",
   "ui_tutorial": "Tutorial",
   "ui_close": "Close",
-  "ui_stats": "{t} · {m} moves · {u} undos"
+  "ui_stats": "{t} · {m} moves · {u} undos",
+  "say_happy_1": "Great!",
+  "say_happy_2": "Now that I like!",
+  "say_happy_3": "Yes, exactly!",
+  "say_win_1": "Thank you, master!",
+  "say_win_2": "A dream apartment!",
+  "say_win_3": "We're moving in now!",
+  "say_refused": "That won't fit!",
+  "say_reset": "Starting over?",
+  "say_unhappy_window": "Where's the window?!",
+  "say_unhappy_entrance": "The hall goes by the door!",
+  "say_unhappy_riser": "Pipes won't reach that far!",
+  "say_unhappy_adjacent": "They should be side by side!",
+  "say_unhappy_not_adjacent": "Not through the wall!",
+  "say_unhappy_sun": "It's so dark here!",
+  "say_unhappy_far": "Too close to the door!",
+  "say_unhappy_avoid": "Through that room? No!",
+  "say_unhappy_wet": "Wet rooms belong together!"
  }
 }

@@ -41,6 +41,23 @@
   "ui_pick_chapter": "Fəsil seç",
   "ui_tutorial": "Təlim",
   "ui_close": "Bağla",
-  "ui_stats": "{t} · {m} gediş · {u} geri alma"
+  "ui_stats": "{t} · {m} gediş · {u} geri alma",
+  "say_happy_1": "Əla!",
+  "say_happy_2": "Bax, bu xoşuma gəlir!",
+  "say_happy_3": "Bəli, məhz belə!",
+  "say_win_1": "Sağ ol, usta!",
+  "say_win_2": "Arzu mənzili!",
+  "say_win_3": "Elə indi köçürük!",
+  "say_refused": "Ora sığmaz!",
+  "say_reset": "Yenidən başlayaq?",
+  "say_unhappy_window": "Bəs pəncərə hanı?!",
+  "say_unhappy_entrance": "Dəhliz qapının yanında olmalıdır!",
+  "say_unhappy_riser": "Borular ora çatmaz!",
+  "say_unhappy_adjacent": "Onlar yan-yana olmalıdır!",
+  "say_unhappy_not_adjacent": "Divar-divara olmasın!",
+  "say_unhappy_sun": "Burada qaranlıqdır!",
+  "say_unhappy_far": "Qapıya çox yaxındır!",
+  "say_unhappy_avoid": "O otaqdan keçib? Yox!",
+  "say_unhappy_wet": "Yaş zonalar birlikdə olsun!"
  }
 }

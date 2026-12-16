@@ -13,6 +13,8 @@ func _make(fresh: bool = true) -> Control:
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(SAVE))
 	var g: Control = load("res://game/ui/game.tscn").instantiate()
 	g.save_path = SAVE
+	g.win_delay = 0.0
+	g.sound = false
 	tree.root.add_child(g)
 	if g.board == null:
 		g._ready()
@@ -280,5 +282,73 @@ func test_chapter_picker() -> bool:
 	g.picker_tutorial.pressed.emit()
 	check_eq(g.mode, "lesson", "вернулись к обучению")
 	check_eq(g.idx, 0, "с первого урока")
+	_free(g)
+	return ok()
+
+
+## Клиент реагирует: выполнил желание — доволен, сломал — недоволен с фразой по типу желания.
+func test_client_reactions() -> bool:
+	var g := _make()
+	var t = Texts.new("ru")
+	g.load_lesson(2)  # кухне нужно окно
+	var b = g.board
+	b.place(1, 1, 0, 0)  # кухня под окном
+	check_eq(g.face.mood, "happy", "желание выполнено — доволен")
+	check(g.face.bubble_text != "", "говорит фразу")
+	b.place(1, 1, 1, 0)  # сдвинули кухню вниз — окна нет
+	check_eq(g.face.mood, "unhappy", "желание сломано — недоволен")
+	check_eq(g.face.bubble_text, t.t("say_unhappy_window"), "фраза про окно")
+	_free(g)
+	return ok()
+
+
+func test_refused_drop_makes_client_unhappy() -> bool:
+	var g := _make()
+	var b = g.board
+	b.place(1, 1, 0, 0)
+	b.gesture(b.tray_slots[0].get_center(), _drop_point(b, 0, 1, 0, 0))
+	check(b.layout[0] == null, "не встала")
+	check_eq(g.face.mood, "unhappy", "клиент недоволен")
+	check_eq(g.face.bubble_text, Texts.new("ru").t("say_refused"), "«Туда не влезет!»")
+	_free(g)
+	return ok()
+
+
+func test_win_comes_alive() -> bool:
+	var g := _make()
+	g.board.place(0, 0, 0, 0)
+	g.board.place(1, 1, 0, 0)
+	check(g.board.alive, "квартира ожила")
+	check_eq(g.face.mood, "delighted", "клиент в восторге")
+	check(g.face.bubble_text != "", "благодарит")
+	_free(g)
+	return ok()
+
+
+## Фразы клиента на 3 языках для каждого типа условия; мебель для каждого типа комнаты; звуки не пустые.
+func test_feedback_assets() -> bool:
+	const Conditions = preload("res://game/logic/conditions.gd")
+	const Board = preload("res://game/ui/board.gd")
+	const Sfx = preload("res://game/ui/sfx.gd")
+	for lang in Texts.LANGS:
+		var t = Texts.new(lang)
+		for typ in Conditions.ROOM_KEYS:
+			check(t.has("say_unhappy_" + typ), "%s: нет фразы для %s" % [lang, typ])
+		for k in ["say_refused", "say_reset", "say_happy_1", "say_happy_2", "say_happy_3", "say_win_1", "say_win_2", "say_win_3"]:
+			check(t.has(k), "%s: нет %s" % [lang, k])
+	for typ in PlanLevel.ROOM_TYPES:
+		check(Board.FURNITURE.has(typ), "нет мебели для %s" % typ)
+	for n in Sfx.NAMES:
+		check(Sfx.get_stream(n).data.size() > 1000, "звук %s пустой" % n)
+	return ok()
+
+
+func test_client_look_depends_on_order() -> bool:
+	var g := _make()
+	var looks := {}
+	for j in 12:
+		g.load_order(j)
+		looks["%s|%s|%s|%s" % [g.face.skin, g.face.hair, g.face.shirt, g.face.long_hair]] = true
+	check(looks.size() >= 5, "у заказов разные клиенты (%d видов на 12 заказов)" % looks.size())
 	_free(g)
 	return ok()

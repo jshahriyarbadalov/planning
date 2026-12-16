@@ -1,13 +1,15 @@
 ## Скриншоты экрана в настоящем запуске (не headless), для ревью и PR:
 ##   xvfb-run -s "-screen 0 720x1280x24" godot --rendering-driver opengl3 -s tools/screenshot.gd -- <папка>
 ## Сцены: урок 1 с наставником; заказ с карточкой нового условия; заказ в процессе
-## с комнатой «в руке»; окно победы урока со статистикой; выбор главы. Печатает рамку цели наставника.
+## с комнатой «в руке»; окно победы урока со статистикой; выбор главы;
+## недовольный клиент (комната не влезла); квартира «ожила» до окна победы. Печатает рамку цели наставника.
 extends SceneTree
 
 var out_dir := "user://shots"
 var g: Control
 var frame := 0
 var shots := 0
+var _t_alive := 0
 
 
 func _initialize() -> void:
@@ -67,7 +69,36 @@ func _process(_delta: float) -> bool:
 			g.open_picker()
 		44:
 			_shot("5_chapters")
-			return true
+			g.picker_layer.visible = false
+			g.load_order(57)
+			g.coach.stop()
+			# сломать желание: поставить комнату так, чтобы клиент возмутился
+			var lv = g.lv
+			for r in lv.rooms.size():
+				var p: Dictionary = lv.solution[r]
+				g.board.place(r, p["x"], p["y"], p["rot"])
+				if r == 1:
+					break
+			var b = g.board
+			var r2 := 2
+			b._send_button(b.tray_slots[r2].get_center(), true)
+			var m := InputEventMouseMotion.new()
+			m.position = b.room_rect(0).get_center() + Vector2(0, b.cell * 0.5)
+			m.button_mask = MOUSE_BUTTON_MASK_LEFT
+			b._gui_input(m)
+			b._send_button(m.position, false)
+		50:
+			_shot("6_unhappy")
+			var lv = g.lv
+			for r in lv.rooms.size():
+				var p: Dictionary = lv.solution[r]
+				if g.board.layout[r] == null:
+					g.board.place(r, p["x"], p["y"], p["rot"])
+			_t_alive = Time.get_ticks_msec()
+		_:
+			if _t_alive > 0 and Time.get_ticks_msec() - _t_alive > 2600:
+				_shot("7_alive")
+				return true
 	return false
 
 
