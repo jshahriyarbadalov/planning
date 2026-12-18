@@ -40,17 +40,29 @@ func _init() -> void:
 
 ## Внешность клиента по seed заказа.
 func set_client(seed_value: int) -> void:
-	var rng = SeededRng.new(seed_value * 7 + 3)
-	skin = Color(SKINS[rng.rand_int(0, SKINS.size() - 1)])
-	hair = Color(HAIRS[rng.rand_int(0, HAIRS.size() - 1)])
-	shirt = Color(SHIRTS[rng.rand_int(0, SHIRTS.size() - 1)])
-	long_hair = rng.chance(0.5)
-	mustache = not long_hair and rng.chance(0.35)
+	var pal := palette(seed_value)
+	skin = pal["skin"]
+	hair = pal["hair"]
+	shirt = pal["shirt"]
+	long_hair = pal["long_hair"]
+	mustache = pal["mustache"]
 	mood = "neutral"
 	base_mood = "neutral"
 	bubble_text = ""
 	_anim = ""
 	queue_redraw()
+
+
+## Внешность клиента по seed — та же и в окне дома (game/ui/building.gd).
+static func palette(seed_value: int) -> Dictionary:
+	var rng = SeededRng.new(seed_value * 7 + 3)
+	var d := {}
+	d["skin"] = Color(SKINS[rng.rand_int(0, SKINS.size() - 1)])
+	d["hair"] = Color(HAIRS[rng.rand_int(0, HAIRS.size() - 1)])
+	d["shirt"] = Color(SHIRTS[rng.rand_int(0, SHIRTS.size() - 1)])
+	d["long_hair"] = rng.chance(0.5)
+	d["mustache"] = not d["long_hair"] and rng.chance(0.35)
+	return d
 
 
 func set_base(m: String) -> void:

@@ -37,8 +37,8 @@
   "ui_next_order": "Next order",
   "ui_all_done": "All prototype orders done!",
   "ui_new_wish": "New wish",
-  "ui_chapters": "Chapters",
-  "ui_pick_chapter": "Choose a chapter",
+  "ui_chapters": "House",
+  "ui_pick_chapter": "Every order is a flat: finish it and its window lights up. Tap a floor to open the chapter.",
   "ui_tutorial": "Tutorial",
   "ui_close": "Close",
   "ui_stats": "{t} · {m} moves · {u} undos",
@@ -76,6 +76,8 @@
   "ui_twist": "The client changed their mind",
   "ui_twist_tag": "New",
   "ui_par_twist": "fewest moves: {p} (changed mind: +{e})",
-  "twist_intro": "The client looked at the plan and added a wish. It happens in real life too: move rooms so this one is met as well. The fewest-moves target grew by exactly the number of rooms you need to move."
+  "twist_intro": "The client looked at the plan and added a wish. It happens in real life too: move rooms so this one is met as well. The fewest-moves target grew by exactly the number of rooms you need to move.",
+  "ui_house": "The house",
+  "ui_floor_done": "Floor {n} is moved in!"
  }
 }

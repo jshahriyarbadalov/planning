@@ -37,8 +37,8 @@
   "ui_next_order": "Növbəti sifariş",
   "ui_all_done": "Prototipin bütün sifarişləri hazırdır!",
   "ui_new_wish": "Yeni istək",
-  "ui_chapters": "Fəsillər",
-  "ui_pick_chapter": "Fəsil seç",
+  "ui_chapters": "Ev",
+  "ui_pick_chapter": "Hər sifariş bir mənzildir: bitirəndə pəncərəsində işıq yanır. Fəsli açmaq üçün mərtəbəyə toxun.",
   "ui_tutorial": "Təlim",
   "ui_close": "Bağla",
   "ui_stats": "{t} · {m} gediş · {u} geri alma",
@@ -76,6 +76,8 @@
   "ui_twist": "Müştəri fikrini dəyişdi",
   "ui_twist_tag": "Yeni",
   "ui_par_twist": "ən az gediş: {p} (fikrini dəyişdi: +{e})",
-  "twist_intro": "Müştəri plana baxıb yeni istək əlavə etdi. Həyatda da belə olur: otaqların yerini dəyiş ki, bu istək də yerinə yetsin. Ən az gediş sayı yerini dəyişməli olan otaq sayı qədər artdı."
+  "twist_intro": "Müştəri plana baxıb yeni istək əlavə etdi. Həyatda da belə olur: otaqların yerini dəyiş ki, bu istək də yerinə yetsin. Ən az gediş sayı yerini dəyişməli olan otaq sayı qədər artdı.",
+  "ui_house": "Ev",
+  "ui_floor_done": "Mərtəbə {n}: sakinlər köçdü!"
  }
 }

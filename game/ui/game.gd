@@ -16,6 +16,7 @@ const StudioIntro = preload("res://game/ui/studio_intro.gd")
 const House3D = preload("res://game/ui/house3d.gd")
 const Hints = preload("res://game/logic/hints.gd")
 const Twist = preload("res://game/logic/twist.gd")
+const BuildingScript = preload("res://game/ui/building.gd")
 
 const MASTER_MOVE_COST := 30
 const COINS_PER_STAR := 10
@@ -63,8 +64,10 @@ var coins_lbl: Label
 var hint_btn: Button
 var win_coins: Label
 var picker_layer: CenterContainer
-var picker_grid: GridContainer
+var building                ## дом: этаж — глава, окно — заказ (P-12)
 var picker_title: Label
+var picker_sub: Label
+var pending_floor := 0      ## этаж заселён — показать дом после «Дальше»
 var picker_tutorial: Button
 var picker_close: Button
 var wishes_box: VBoxContainer
@@ -285,64 +288,47 @@ func _build_picker() -> void:
 	sb.border_color = GOLD
 	sb.set_border_width_all(3)
 	sb.set_corner_radius_all(22)
-	sb.set_content_margin_all(28)
+	sb.set_content_margin_all(18)
 	pp.add_theme_stylebox_override("panel", sb)
 	picker_layer.add_child(pp)
 	var box := VBoxContainer.new()
-	box.add_theme_constant_override("separation", 18)
+	box.add_theme_constant_override("separation", 10)
 	pp.add_child(box)
 	picker_title = _label(32, GOLD)
 	box.add_child(picker_title)
-	picker_grid = GridContainer.new()
-	picker_grid.columns = 5
-	picker_grid.add_theme_constant_override("h_separation", 10)
-	picker_grid.add_theme_constant_override("v_separation", 10)
-	box.add_child(picker_grid)
-	for ch in 20:
-		var b := Button.new()
-		b.custom_minimum_size = Vector2(100, 92)
-		b.pressed.connect(pick_chapter.bind(ch + 1))
-		var inner := VBoxContainer.new()
-		inner.set_anchors_preset(Control.PRESET_FULL_RECT)
-		inner.alignment = BoxContainer.ALIGNMENT_CENTER
-		inner.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		b.add_child(inner)
-		var num := _label(28, Color.WHITE)
-		num.text = str(ch + 1)
-		num.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		inner.add_child(num)
-		var badge := HBoxContainer.new()
-		badge.alignment = BoxContainer.ALIGNMENT_CENTER
-		badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		inner.add_child(badge)
-		var icon := StarRow.new()
-		icon.count = 1
-		icon.star_r = 9.0
-		icon.shown = 1
-		badge.add_child(icon)
-		var cnt := _label(16, MUTED)
-		cnt.name = "Count"
-		badge.add_child(cnt)
-		picker_grid.add_child(b)
+	picker_sub = _label(20, MUTED)
+	picker_sub.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	picker_sub.custom_minimum_size = Vector2(600, 0)
+	box.add_child(picker_sub)
+	building = BuildingScript.new()
+	building.floor_picked.connect(pick_chapter)
+	box.add_child(building)
 	picker_tutorial = Button.new()
-	picker_tutorial.custom_minimum_size = Vector2(0, 72)
+	picker_tutorial.custom_minimum_size = Vector2(0, 64)
 	picker_tutorial.add_theme_font_size_override("font_size", 26)
 	picker_tutorial.pressed.connect(pick_tutorial)
 	box.add_child(picker_tutorial)
 	picker_close = Button.new()
 	picker_close.flat = true
-	picker_close.custom_minimum_size = Vector2(0, 64)
+	picker_close.custom_minimum_size = Vector2(0, 56)
 	picker_close.add_theme_font_size_override("font_size", 24)
 	picker_close.pressed.connect(func(): picker_layer.visible = false)
 	box.add_child(picker_close)
 	picker_layer.visible = false
 
 
-func open_picker() -> void:
-	for ch in 20:
-		var cnt: Label = picker_grid.get_child(ch).find_child("Count", true, false)
-		cnt.text = "%d/30" % chapter_stars(ch + 1)
-	picker_title.text = tx.t("ui_pick_chapter")
+## Дом: этаж — глава, окно — заказ. celebrate — номер только что заселённого этажа.
+func open_picker(celebrate: int = 0) -> void:
+	var seeds := []
+	for j in orders.size():
+		seeds.append(int(orders[j].get("seed", 0)) + j * 131)
+	building.setup(best_stars, order, idx if mode == "order" else -1, seeds, celebrate)
+	if celebrate > 0:
+		picker_title.text = tx.t("ui_floor_done", {"n": celebrate})
+		play("win")
+	else:
+		picker_title.text = tx.t("ui_house")
+	picker_sub.text = tx.t("ui_pick_chapter")
 	picker_tutorial.text = tx.t("ui_tutorial")
 	picker_close.text = tx.t("ui_close")
 	picker_layer.visible = true
@@ -614,6 +600,9 @@ func _on_win() -> void:
 	last_stat["coins"] = 0
 	last_stat["hinted"] = hinted
 	if mode == "order":
+		# последний заказ главы сдан впервые — этаж заселён, покажем дом
+		if idx % 10 == 9 and not best_stars.has(str(idx)):
+			pending_floor = idx / 10 + 1
 		if hinted:
 			last_stat["stars"] = mini(int(last_stat["stars"]), 2)
 		var key := str(idx)
@@ -744,6 +733,10 @@ func stats_text(st: Dictionary) -> String:
 func _on_next() -> void:
 	win_layer.visible = false
 	start_current()
+	if pending_floor > 0:
+		var f := pending_floor
+		pending_floor = 0
+		open_picker(f)
 
 
 func skip_tutorial() -> void:
