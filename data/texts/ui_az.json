@@ -59,6 +59,8 @@
   "say_unhappy_far": "Qapıya çox yaxındır!",
   "say_unhappy_avoid": "O otaqdan keçib? Yox!",
   "say_unhappy_wet": "Yaş zonalar birlikdə olsun!",
-  "ui_par": "ən az gediş: {p}"
+  "ui_par": "ən az gediş: {p}",
+  "ui_3d": "3D",
+  "ui_3d_hint": "Evi barmaqla fırlat"
  }
 }
