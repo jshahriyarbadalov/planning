@@ -12,6 +12,7 @@ const CoachScript = preload("res://game/ui/coach.gd")
 const FaceScript = preload("res://game/ui/client_face.gd")
 const Sfx = preload("res://game/ui/sfx.gd")
 const Stars = preload("res://game/logic/stars.gd")
+const StudioIntro = preload("res://game/ui/studio_intro.gd")
 
 const LESSONS := "res://levels/tutorial/lessons.json"
 const CAMPAIGN := "res://levels/packs/campaign_v0.json"
@@ -74,6 +75,19 @@ func _ready() -> void:
 	_load_data()
 	_load_progress()
 	start_current()
+	# Заставка студии — только при настоящем запуске игры. Тесты и tools/screenshot.gd
+	# кладут сцену в дерево сами (current_scene у них пустой) и заставку не ждут.
+	if is_inside_tree() and get_tree().current_scene == self:
+		show_intro()
+
+
+## Заставка «Active Dream Studio» поверх всего. Касание пропускает.
+func show_intro() -> Control:
+	var intro: Control = StudioIntro.new()
+	intro.z_index = 100  # выше лица клиента (у него z_index 10 ради облачка)
+	add_child(intro)
+	layout_layers()  # слой на весь экран сразу, не дожидаясь изменения размера
+	return intro
 
 
 # ---------- построение ----------
