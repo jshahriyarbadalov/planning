@@ -539,3 +539,61 @@ func test_overlays_above_face() -> bool:
 		check(layer.z_index > g.face.z_index, "%s выше лица клиента" % layer.get_class())
 	_free(g)
 	return ok()
+
+
+## Клиент передумал: решил видимое, но не скрытое — клиент добавляет желание,
+## заказ продолжается; первый раз — объяснение; норма ходов растёт; дорешал — победа.
+func test_client_changes_mind() -> bool:
+	var TT = preload("res://tests/test_twist.gd")
+	var g := _make()
+	g.skip_tutorial()
+	var j: int = TT.first_twist()
+	g.load_order(j)
+	var lv = g.lv
+	var n: int = lv.conditions.size()
+	check(not g.hint_btn.disabled, "заказ загружен")
+	var miss: Array = TT.phase1_miss(lv)
+	for r in miss.size():
+		g.board.place(r, miss[r]["x"], miss[r]["y"], miss[r]["rot"])
+	check(not g.won, "не победа — клиент передумал")
+	check(g.lv.twist.is_empty(), "скрытое желание добавлено")
+	check_eq(g.lv.conditions.size(), n + 1, "желаний стало больше")
+	check_eq(g.new_wishes, [n], "отмечено новое")
+	check(not g.wish_ok(n), "новое желание не выполнено")
+	check_eq(g.face.mood, "thinking", "клиент задумался")
+	check_eq(g.face.bubble_text, "Ой… я передумал!", "фраза")
+	var row: HBoxContainer = g.wishes_box.get_child(n)
+	check((row.get_child(1) as Label).text.begins_with("Новое: "), "строка помечена")
+	check(g.twist_extra >= 2, "норма выросла: +%d" % g.twist_extra)
+	check(g.coach.active() and g.coach.head.text == "Клиент передумал", "объяснение в первый раз")
+	check(g.twist_seen, "запомнили, что объяснили")
+	g.coach.stop()
+	# дорешать: снять всё не на месте и поставить по решению
+	for r in lv.rooms.size():
+		g.board.remove(r)
+	_solve_by_hand(g)
+	check(g.won, "решено с новым желанием")
+	check_eq(int(g.last_stat["par"]), lv.rooms.size() + g.twist_extra, "норма в статистике")
+	check(g.win_par.text.contains("передумал: +%d" % g.twist_extra), "в окне: %s" % g.win_par.text)
+	# второй раз объяснения нет
+	g.load_order(j)
+	for r in miss.size():
+		g.board.place(r, miss[r]["x"], miss[r]["y"], miss[r]["rot"])
+	check(not g.coach.active(), "второй раз без объяснения")
+	check(not g.won, "но клиент снова передумал")
+	_free(g)
+	return ok()
+
+
+## Повезло: сразу поставил так, что и скрытое желание выполнено, — победа без твиста.
+func test_client_twist_lucky() -> bool:
+	var TT = preload("res://tests/test_twist.gd")
+	var g := _make()
+	g.skip_tutorial()
+	g.load_order(TT.first_twist())
+	_solve_by_hand(g)
+	check(g.won, "победа сразу")
+	check_eq(g.twist_extra, 0, "норма без добавки")
+	check_eq(g.last_stat["stars"], 3, "три звезды")
+	_free(g)
+	return ok()

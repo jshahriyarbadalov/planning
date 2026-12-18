@@ -4,7 +4,8 @@
 ##   happy     — желание выполнено: улыбается и подпрыгивает;
 ##   unhappy   — желание сломано или комната не влезла: хмурится, краснеет, трясёт
 ##               головой и говорит фразу в облачке;
-##   delighted — победа: открытая улыбка, прыгает дважды.
+##   delighted — победа: открытая улыбка, прыгает дважды;
+##   thinking  — передумал: глаза вверх, бровь поднята, рот «о», покачивается.
 ## Реакция держится REACT_SEC, потом лицо возвращается к базовому настроению.
 extends Control
 
@@ -60,12 +61,12 @@ func set_base(m: String) -> void:
 
 
 ## Реакция с анимацией и, если есть, фразой в облачке.
-func react(m: String, phrase: String = "") -> void:
+func react(m: String, phrase: String = "", sec: float = REACT_SEC) -> void:
 	mood = m
 	bubble_text = phrase
-	_anim = {"happy": "bounce", "unhappy": "shake", "delighted": "jump"}.get(m, "")
+	_anim = {"happy": "bounce", "unhappy": "shake", "delighted": "jump", "thinking": "sway"}.get(m, "")
 	_anim_t0 = _now()
-	_react_until = _now() + REACT_SEC
+	_react_until = _now() + sec
 	queue_redraw()
 
 
@@ -98,6 +99,9 @@ func _offset() -> Vector2:
 		"jump":
 			if t < 0.8:
 				return Vector2(0, -absf(sin(t / 0.4 * PI)) * 14.0)
+		"sway":
+			if t < 1.6:
+				return Vector2(sin(t * 6.0) * 5.0, 0)
 	return Vector2.ZERO
 
 
@@ -133,6 +137,11 @@ func _draw() -> void:
 			_px(o, ex - 1, 4, DARK)
 			_px(o, ex + 1, 4, DARK)
 			_px(o, ex, 3, DARK)
+	elif mood == "thinking":
+		_px(o, 4, 3, DARK)
+		_px(o, 9, 3, DARK)
+		_px(o, 8, 2, hair)
+		_px(o, 9, 2, hair)
 	else:
 		_px(o, 3, 4, DARK)
 		_px(o, 8, 4, DARK)
@@ -167,6 +176,11 @@ func _draw() -> void:
 				_px(o, mx, 7, DARK)
 			_px(o, 3, 8, DARK)
 			_px(o, 8, 8, DARK)
+		"thinking":
+			_px(o, 6, 7, DARK)
+			_px(o, 7, 7, DARK)
+			_px(o, 6, 8, DARK)
+			_px(o, 7, 8, DARK)
 		_:
 			for mx in range(4, 8):
 				_px(o, mx, 8, DARK)
