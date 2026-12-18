@@ -118,7 +118,7 @@ func _build_world() -> void:
 	cam.keep_aspect = Camera3D.KEEP_WIDTH
 	cam.fov = 55.0
 	world.add_child(cam)
-	_dist = Vector2(lv.w, lv.h).length() * 0.5 / tan(deg_to_rad(cam.fov / 2.0)) * 1.0 + 0.6
+	_dist = Vector2(lv.w, lv.h).length() * 0.5 / tan(deg_to_rad(cam.fov / 2.0)) * 1.12 + 0.8
 
 	var m := HouseModel.build(lv, layout)
 	# подложка чертежа под каждой клеткой квартиры

@@ -78,6 +78,17 @@
   "ui_par_twist": "fewest moves: {p} (changed mind: +{e})",
   "twist_intro": "The client looked at the plan and added a wish. It happens in real life too: move rooms so this one is met as well. The fewest-moves target grew by exactly the number of rooms you need to move.",
   "ui_house": "The house",
-  "ui_floor_done": "Floor {n} is moved in!"
+  "ui_floor_done": "Floor {n} is moved in!",
+  "ui_project": "My project",
+  "ed_tool_walls": "Outline",
+  "ed_tool_rooms": "Rooms",
+  "ed_tool_windows": "Windows",
+  "ed_tool_entrance": "Door",
+  "ed_hint_walls": "Swipe over cells to add or remove part of the flat.",
+  "ed_hint_rooms": "Pick a type and swipe over the plan to make a room. Drag a room to move it; drag the gold corner of the selected one to resize.",
+  "ed_hint_windows": "Tap by an outer wall to add or remove a window.",
+  "ed_hint_entrance": "Tap by an outer wall to put the front door there.",
+  "ed_delete": "Delete",
+  "ed_clear": "Start over"
  }
 }

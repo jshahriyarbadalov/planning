@@ -78,6 +78,17 @@
   "ui_par_twist": "ən az gediş: {p} (fikrini dəyişdi: +{e})",
   "twist_intro": "Müştəri plana baxıb yeni istək əlavə etdi. Həyatda da belə olur: otaqların yerini dəyiş ki, bu istək də yerinə yetsin. Ən az gediş sayı yerini dəyişməli olan otaq sayı qədər artdı.",
   "ui_house": "Ev",
-  "ui_floor_done": "Mərtəbə {n}: sakinlər köçdü!"
+  "ui_floor_done": "Mərtəbə {n}: sakinlər köçdü!",
+  "ui_project": "Öz layihəm",
+  "ed_tool_walls": "Kontur",
+  "ed_tool_rooms": "Otaqlar",
+  "ed_tool_windows": "Pəncərələr",
+  "ed_tool_entrance": "Giriş",
+  "ed_hint_walls": "Barmağını xanaların üzərində sürüşdür: mənzilə hissə əlavə et və ya çıxar.",
+  "ed_hint_rooms": "Növ seç və plan üzərində sürüşdür — otaq yaranacaq. Otağı sürüşdürüb yerini dəyiş; seçilmiş otağı qızılı küncündən dartıb böyüt.",
+  "ed_hint_windows": "Xarici divarın yanına toxun — pəncərə yaranacaq və ya silinəcək.",
+  "ed_hint_entrance": "Xarici divarın yanına toxun — giriş orada olacaq.",
+  "ed_delete": "Sil",
+  "ed_clear": "Yenidən"
  }
 }
