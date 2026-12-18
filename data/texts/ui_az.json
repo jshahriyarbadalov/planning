@@ -61,6 +61,15 @@
   "say_unhappy_wet": "Yaş zonalar birlikdə olsun!",
   "ui_par": "ən az gediş: {p}",
   "ui_3d": "3D",
-  "ui_3d_hint": "Evi barmaqla fırlat"
+  "ui_3d_hint": "Evi barmaqla fırlat",
+  "ui_hint": "İpucu",
+  "ui_master_tip": "Ustanın məsləhəti",
+  "ui_master_move": "Ustanın gedişi · {c}",
+  "ui_coins_gain": "+{n} sikkə",
+  "ui_hint_capped": "ipucu ilə — ən çox 2 ulduz",
+  "tip_wrong": "{a} öz yerində deyil.",
+  "tip_cond": "«{a}» otağından başla. İstəyi düşün: {c}",
+  "tip_start": "«{a}» otağından başla.",
+  "tip_none": "Hər şey düzgündür — planı doldur."
  }
 }

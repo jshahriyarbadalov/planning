@@ -5,6 +5,7 @@ extends Control
 
 signal finished
 signal skipped
+signal action          ## кнопка действия карточки (например «Ход мастера»)
 
 const GOLD := Color("#F2B544")
 const PANEL := Color("#0B1B2B")
@@ -20,6 +21,7 @@ var head: Label
 var label: Label
 var next_btn: Button
 var skip_btn: Button
+var action_btn: Button
 
 
 func _ready() -> void:
@@ -55,6 +57,12 @@ func _ready() -> void:
 	skip_btn.add_theme_font_size_override("font_size", 22)
 	skip_btn.pressed.connect(func(): skipped.emit())
 	row.add_child(skip_btn)
+	action_btn = Button.new()
+	action_btn.custom_minimum_size = Vector2(0, 64)
+	action_btn.add_theme_font_size_override("font_size", 24)
+	action_btn.pressed.connect(func(): action.emit())
+	action_btn.visible = false
+	row.add_child(action_btn)
 	var gap := Control.new()
 	gap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(gap)
@@ -66,11 +74,15 @@ func _ready() -> void:
 	visible = false
 
 
-func start(list: Array, can_skip: bool, header: String = "") -> void:
+## action_text — подпись кнопки действия (пусто — без неё); action_enabled — доступна ли.
+func start(list: Array, can_skip: bool, header: String = "", action_text: String = "", action_enabled: bool = true) -> void:
 	_ready()
 	steps = list
 	step = -1
 	skip_btn.visible = can_skip
+	action_btn.text = action_text
+	action_btn.visible = action_text != ""
+	action_btn.disabled = not action_enabled
 	head.text = header
 	head.visible = header != ""
 	visible = true
@@ -110,7 +122,7 @@ func refresh() -> void:
 	if not active():
 		return
 	var st: Dictionary = steps[step]
-	label.text = tx.t(String(st["text"]))
+	label.text = String(st["raw"]) if st.has("raw") else tx.t(String(st["text"]))
 	next_btn.text = tx.t("ui_next")
 	skip_btn.text = tx.t("ui_skip")
 	next_btn.visible = String(st.get("wait", "")) != "win"

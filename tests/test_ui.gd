@@ -444,3 +444,98 @@ func test_3d_in_campaign_order() -> bool:
 func _ready_3d(g: Control) -> void:
 	if g.house3d != null and g.house3d.vp == null:
 		g.house3d._ready()
+
+
+func _solve_by_hand(g: Control) -> void:
+	var lv = g.lv
+	for r in lv.rooms.size():
+		var p: Dictionary = lv.solution[r]
+		g.board.place(r, p["x"], p["y"], p["rot"])
+
+
+## Монеты: 10 за звезду; повтор без улучшения не даёт ничего; сохраняются.
+func test_coins_for_stars() -> bool:
+	var g := _make()
+	g.skip_tutorial()
+	check_eq(g.coins, 0, "старт без монет")
+	_solve_by_hand(g)
+	check_eq(g.last_stat["stars"], 3, "три звезды")
+	check_eq(g.coins, 30, "30 монет")
+	check(g.win_coins.visible and g.win_coins.text == "+30 монет", "в окне победы: %s" % g.win_coins.text)
+	check_eq(g.coins_lbl.text, "30", "счётчик наверху")
+	g.load_order(0)
+	_solve_by_hand(g)
+	check_eq(g.coins, 30, "повтор без улучшения — без монет")
+	check(not g.win_coins.visible, "строки «+монет» нет")
+	_free(g)
+	var g2 := _make(false)
+	check_eq(g2.coins, 30, "монеты пережили перезапуск")
+	_free(g2)
+	return ok()
+
+
+func test_hint_tip_and_master_move() -> bool:
+	var g := _make()
+	g.skip_tutorial()
+	check(g.hint_btn.visible, "в заказе есть «Подсказка»")
+	check_eq(g.hint_btn.text, "Подсказка", "подпись")
+	g.hint_btn.pressed.emit()
+	check(g.coach.active(), "карточка совета")
+	check_eq(g.coach.head.text, "Совет мастера", "заголовок")
+	check(g.coach.label.text.begins_with("Начни с комнаты"), "совет: %s" % g.coach.label.text)
+	check(g.coach.action_btn.visible and g.coach.action_btn.disabled, "ход мастера виден, но без монет недоступен")
+	g.coach.stop()
+	g.coins = 100
+	g.hint_btn.pressed.emit()
+	check(not g.coach.action_btn.disabled, "с монетами — доступен")
+	check_eq(g.coach.action_btn.text, "Ход мастера · 30", "цена на кнопке")
+	g.coach.action_btn.pressed.emit()
+	check_eq(g.coins, 70, "списано 30")
+	check(not g.coach.active(), "карточка закрылась")
+	check(g.hinted, "заказ с подсказкой")
+	var placed: int = g.board.layout.filter(func(p): return p != null).size()
+	check_eq(placed, 1, "мастер поставил одну комнату")
+	# дорешать — звёзд не больше двух
+	_solve_by_hand(g)
+	check(g.won, "решено")
+	check(g.last_stat["stars"] <= 2, "с подсказкой максимум 2 звезды")
+	check(g.win_par.text.contains("максимум 2 звезды"), "это написано: %s" % g.win_par.text)
+	_free(g)
+	return ok()
+
+
+func test_hint_wrong_room() -> bool:
+	var g := _make()
+	g.skip_tutorial()
+	var lv = g.lv
+	# поставить первую комнату волны не туда
+	var Hints = preload("res://game/logic/hints.gd")
+	var r: int = Hints.order(lv)[0]
+	var done := false
+	for y in lv.h:
+		for x in lv.w:
+			if not done and not (x == lv.solution[r]["x"] and y == lv.solution[r]["y"]) and g.board.place(r, x, y, 0):
+				done = true
+	check(done, "комната стоит не на месте")
+	g.hint_btn.pressed.emit()
+	check(g.coach.label.text.ends_with("стоит не на своём месте."), "совет: %s" % g.coach.label.text)
+	check_eq(String(g.coach.steps[0]["target"]), "room:%d" % r, "рамка у этой комнаты")
+	_free(g)
+	return ok()
+
+
+func test_no_hint_in_lessons() -> bool:
+	var g := _make()
+	check(not g.hint_btn.visible, "в уроках подсказку даёт наставник")
+	_free(g)
+	return ok()
+
+
+
+## Лицо клиента поднято (z_index) ради облачка — всё, что открывается поверх, должно быть выше.
+func test_overlays_above_face() -> bool:
+	var g := _make()
+	for layer in [g.coach, g.win_layer, g.picker_layer]:
+		check(layer.z_index > g.face.z_index, "%s выше лица клиента" % layer.get_class())
+	_free(g)
+	return ok()

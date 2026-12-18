@@ -61,6 +61,15 @@
   "say_unhappy_wet": "Wet rooms belong together!",
   "ui_par": "fewest moves: {p}",
   "ui_3d": "3D",
-  "ui_3d_hint": "Drag to turn the house"
+  "ui_3d_hint": "Drag to turn the house",
+  "ui_hint": "Hint",
+  "ui_master_tip": "Master's tip",
+  "ui_master_move": "Master's move · {c}",
+  "ui_coins_gain": "+{n} coins",
+  "ui_hint_capped": "with a hint — 2 stars max",
+  "tip_wrong": "{a} is in the wrong place.",
+  "tip_cond": "Start with «{a}». Think about the wish: {c}",
+  "tip_start": "Start with «{a}».",
+  "tip_none": "Everything is right — just fill the plan."
  }
 }
