@@ -271,12 +271,17 @@ func test_stats_on_win() -> bool:
 
 func test_chapter_picker() -> bool:
 	var g := _make()
-	check_eq(g.chapters_btn.text, "Главы", "кнопка глав")
+	check_eq(g.chapters_btn.text, "Дом", "кнопка дома")
 	g.chapters_btn.pressed.emit()
-	check(g.picker_layer.visible, "выбор главы открыт")
-	check_eq(g.picker_grid.get_child_count(), 20, "20 глав")
-	g.picker_grid.get_child(7).pressed.emit()
-	check(not g.picker_layer.visible, "выбор закрылся")
+	check(g.picker_layer.visible, "дом открыт")
+	check_eq(g.picker_title.text, "Дом", "заголовок")
+	g.building.size = Vector2(600, 860)
+	var ev := InputEventMouseButton.new()
+	ev.button_index = MOUSE_BUTTON_LEFT
+	ev.pressed = false
+	ev.position = g.building.floor_rect(8).get_center()
+	g.building._gui_input(ev)
+	check(not g.picker_layer.visible, "дом закрылся")
 	check_eq(g.mode, "order", "кампания")
 	check_eq(g.title.text, "Заказ 71", "глава 8 начинается с заказа 71")
 	g.chapters_btn.pressed.emit()
@@ -380,8 +385,8 @@ func test_stars_on_win_and_best() -> bool:
 	check_eq(g.last_stat["stars"], 1, "много ходов — одна звезда")
 	check_eq(int(g.best_stars["0"]), 3, "лучший результат сохранён")
 	g.open_picker()
-	var cnt: Label = g.picker_grid.get_child(0).find_child("Count", true, false)
-	check_eq(cnt.text, "3/30", "звёзды главы 1 в выборе глав")
+	check_eq(g.building.floor_text(1), "3/30", "звёзды главы 1 на этаже дома")
+	check(g.building.lit(0), "окно заказа 1 горит")
 	_free(g)
 	var g2 := _make(false)
 	check_eq(int(g2.best_stars.get("0", 0)), 3, "звёзды пережили перезапуск")
@@ -595,5 +600,39 @@ func test_client_twist_lucky() -> bool:
 	check(g.won, "победа сразу")
 	check_eq(g.twist_extra, 0, "норма без добавки")
 	check_eq(g.last_stat["stars"], 3, "три звезды")
+	_free(g)
+	return ok()
+
+
+
+## Дом: окна сданных заказов горят, этажи — по прогрессу; сдан босс главы — этаж
+## заселён, после «Дальше» показываем дом с праздником, следующий заказ уже загружен.
+func test_house_floor_moved_in() -> bool:
+	var g := _make()
+	g.skip_tutorial()
+	check_eq(g.building.built(), 1, "в начале строится первый этаж")
+	check(not g.building.lit(0), "окна тёмные")
+	for j in 9:
+		g.best_stars[str(j)] = 3
+	g.order = 9
+	g.load_order(9)
+	_solve_by_hand(g)
+	check(g.won, "босс главы сдан")
+	check_eq(g.pending_floor, 1, "этаж 1 заселён")
+	g.win_btn.pressed.emit()
+	check(g.picker_layer.visible, "показан дом")
+	check_eq(g.picker_title.text, "Этаж 1 заселён!", "заголовок праздника")
+	check_eq(g.building.celebrate_floor, 1, "праздник на 1-м этаже")
+	check_eq(g.building.built(), 2, "началась стройка 2-го этажа")
+	check(g.building.lit(9), "окно босса горит")
+	check_eq(g.building.current, 10, "рамка у следующего заказа")
+	check_eq(g.building.seeds.size(), g.orders.size(), "жильцы для всех квартир")
+	check_eq(g.idx, 10, "следующий заказ уже загружен")
+	g.picker_close.pressed.emit()
+	check(not g.picker_layer.visible, "дом закрыт — играем дальше")
+	# повторная сдача босса — без праздника
+	g.load_order(9)
+	_solve_by_hand(g)
+	check_eq(g.pending_floor, 0, "повтор — этаж уже заселён")
 	_free(g)
 	return ok()
