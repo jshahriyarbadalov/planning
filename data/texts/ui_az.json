@@ -89,6 +89,17 @@
   "ed_hint_windows": "Xarici divarın yanına toxun — pəncərə yaranacaq və ya silinəcək.",
   "ed_hint_entrance": "Xarici divarın yanına toxun — giriş orada olacaq.",
   "ed_delete": "Sil",
-  "ed_clear": "Yenidən"
+  "ed_clear": "Yenidən",
+  "ui_menu": "Menyu",
+  "ui_menu_brand": "USTA",
+  "ui_menu_title": "Planlama",
+  "ui_menu_tag": "Müştəri istəklərini gətirir — sən mənzili planlaşdırırsan.",
+  "ui_menu_play": "Oyna",
+  "ui_menu_continue": "Davam et",
+  "ui_menu_lang": "Dil: {l}",
+  "ui_sound_on": "Səs: açıq",
+  "ui_sound_off": "Səs: bağlı",
+  "ui_menu_progress": "Sifariş {n} / {m} · ulduz: {s}",
+  "ui_menu_hello": "Salam, usta!"
  }
 }

@@ -59,7 +59,21 @@ var _say_k := 0
 
 var title: Label
 var subtitle: Label
-var lang_btn: Button
+var lang_btn: Button       ## в начальном меню
+var menu_btn: Button       ## «Меню» в верхней панели
+var menu_layer: Control    ## начальное меню (P-14)
+var menu_play: Button
+var menu_house: Button
+var menu_project: Button
+var menu_tutorial: Button
+var sound_btn: Button
+var menu_brand: Label
+var menu_title: Label
+var menu_tag: Label
+var menu_progress: Label
+var menu_face
+var menu_art: Control
+var menu_return := false   ## «Дом» или «Свой проект» открыты из меню — закрыли, вернуться в меню
 var chapters_btn: Button
 var coins_lbl: Label
 var hint_btn: Button
@@ -101,6 +115,7 @@ func _ready() -> void:
 	# Заставка студии — только при настоящем запуске игры. Тесты и tools/screenshot.gd
 	# кладут сцену в дерево сами (current_scene у них пустой) и заставку не ждут.
 	if is_inside_tree() and get_tree().current_scene == self:
+		show_menu()
 		show_intro()
 
 
@@ -152,11 +167,11 @@ func _build() -> void:
 	chapters_btn.add_theme_font_size_override("font_size", 22)
 	chapters_btn.pressed.connect(open_picker)
 	top.add_child(chapters_btn)
-	lang_btn = Button.new()
-	lang_btn.custom_minimum_size = Vector2(96, 64)
-	lang_btn.add_theme_font_size_override("font_size", 24)
-	lang_btn.pressed.connect(cycle_lang)
-	top.add_child(lang_btn)
+	menu_btn = Button.new()
+	menu_btn.custom_minimum_size = Vector2(110, 64)
+	menu_btn.add_theme_font_size_override("font_size", 22)
+	menu_btn.pressed.connect(show_menu)
+	top.add_child(menu_btn)
 
 	var wp := PanelContainer.new()
 	var sb := StyleBoxFlat.new()
@@ -268,6 +283,7 @@ func _build() -> void:
 	wbtns.add_child(win_btn)
 	win_layer.visible = false
 	_build_picker()
+	_build_menu()
 	resized.connect(layout_layers)
 	layout_layers()
 
@@ -318,7 +334,7 @@ func _build_picker() -> void:
 	picker_close.flat = true
 	picker_close.custom_minimum_size = Vector2(0, 56)
 	picker_close.add_theme_font_size_override("font_size", 24)
-	picker_close.pressed.connect(func(): picker_layer.visible = false)
+	picker_close.pressed.connect(close_picker)
 	box.add_child(picker_close)
 	picker_layer.visible = false
 
@@ -351,6 +367,7 @@ func chapter_stars(ch: int) -> int:
 
 func pick_chapter(ch: int) -> void:
 	picker_layer.visible = false
+	menu_return = false
 	var j := clampi((ch - 1) * 10, 0, maxi(0, orders.size() - 1))
 	if orders.is_empty():
 		return
@@ -365,9 +382,21 @@ func open_project() -> void:
 	editor = ProjectEditor.new()
 	editor.setup(tx, project_path)
 	editor.z_index = 40
-	editor.closed.connect(func(): editor = null)
+	editor.closed.connect(_on_editor_closed)
 	editor.show_3d.connect(open_3d_for)
 	add_child(editor)
+
+
+func _on_editor_closed() -> void:
+	editor = null
+	if menu_return:
+		show_menu()
+
+
+func close_picker() -> void:
+	picker_layer.visible = false
+	if menu_return:
+		show_menu()
 
 
 func pick_tutorial() -> void:
@@ -414,10 +443,12 @@ func _load_progress() -> void:
 			best_stars = p["stars"]
 		coins = int(p.get("coins", 0))
 		twist_seen = bool(p.get("twist_seen", false))
+		if p.has("sound"):
+			sound = bool(p["sound"])
 
 
 func save_progress() -> void:
-	JsonIo.write(save_path, {"lesson": lesson, "order": order, "lang": tx.lang, "stats": stats, "stars": best_stars, "coins": coins, "twist_seen": twist_seen})
+	JsonIo.write(save_path, {"lesson": lesson, "order": order, "lang": tx.lang, "stats": stats, "stars": best_stars, "coins": coins, "twist_seen": twist_seen, "sound": sound})
 
 
 # ---------- ход игры ----------
@@ -795,6 +826,8 @@ func _update_texts() -> void:
 	hint_btn.visible = mode == "order"  # в уроках подсказывает наставник
 	_update_coins()
 	chapters_btn.text = tx.t("ui_chapters")
+	menu_btn.text = tx.t("ui_menu")
+	_update_menu_texts()
 	undo_btn.text = tx.t("ui_undo")
 	reset_btn.text = tx.t("ui_reset")
 	if mode == "lesson":
@@ -900,3 +933,207 @@ class Dot extends Control:
 			draw_polyline(PackedVector2Array([c + Vector2(-6, 0), c + Vector2(-1, 5), c + Vector2(7, -5)]), Color("#10281C"), 3.0)
 		else:
 			draw_arc(c, 11.0, 0.0, TAU, 24, Color("#3B6488"), 3.0)
+
+
+# ---------- начальное меню (P-14) ----------
+
+## Экран при запуске (под заставкой студии): название, клиент здоровается, план
+## «собирается» из комнат; «Играть / Продолжить», «Дом», «Свой проект», «Обучение»,
+## язык и звук. Из игры — кнопка «Меню»; «Назад» на Android ведёт по слоям к меню.
+func _build_menu() -> void:
+	menu_layer = Control.new()
+	menu_layer.z_index = 30  # выше лица клиента и окон игры, ниже 3D и заставки
+	menu_layer.mouse_filter = Control.MOUSE_FILTER_STOP
+	add_child(menu_layer)
+	var bg := ColorRect.new()
+	bg.color = BG
+	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
+	menu_layer.add_child(bg)
+	var center := CenterContainer.new()
+	center.set_anchors_preset(Control.PRESET_FULL_RECT)
+	menu_layer.add_child(center)
+	var box := VBoxContainer.new()
+	box.custom_minimum_size = Vector2(620, 0)
+	box.add_theme_constant_override("separation", 14)
+	center.add_child(box)
+	menu_brand = _label(24, GOLD)
+	menu_brand.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	box.add_child(menu_brand)
+	menu_title = _label(76, Color.WHITE)
+	menu_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	box.add_child(menu_title)
+	menu_tag = _label(23, MUTED)
+	menu_tag.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	menu_tag.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	box.add_child(menu_tag)
+	var face_row := HBoxContainer.new()
+	face_row.custom_minimum_size = Vector2(0, 110)
+	box.add_child(face_row)
+	menu_face = FaceScript.new()
+	menu_face.size_flags_vertical = Control.SIZE_SHRINK_END
+	face_row.add_child(menu_face)
+	menu_art = MenuArt.new()
+	box.add_child(menu_art)
+	menu_progress = _label(22, MUTED)
+	menu_progress.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	box.add_child(menu_progress)
+	menu_play = _button(box, play_from_menu)
+	menu_play.custom_minimum_size = Vector2(0, 88)
+	menu_play.add_theme_font_size_override("font_size", 32)
+	var sp := StyleBoxFlat.new()
+	sp.bg_color = GOLD
+	sp.set_corner_radius_all(16)
+	for k in ["normal", "hover", "pressed", "focus"]:
+		menu_play.add_theme_stylebox_override(k, sp)
+	for k in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]:
+		menu_play.add_theme_color_override(k, Color("#1B2430"))
+	menu_house = _button(box, _menu_house)
+	menu_project = _button(box, _menu_project)
+	menu_tutorial = _button(box, _menu_tutorial)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 10)
+	box.add_child(row)
+	lang_btn = _button(row, cycle_lang)
+	lang_btn.custom_minimum_size = Vector2(0, 64)
+	sound_btn = _button(row, toggle_sound)
+	sound_btn.custom_minimum_size = Vector2(0, 64)
+	menu_layer.visible = false
+
+
+func _update_menu_texts() -> void:
+	if menu_layer == null:
+		return
+	menu_brand.text = tx.t("ui_menu_brand")
+	menu_title.text = tx.t("ui_menu_title")
+	menu_tag.text = tx.t("ui_menu_tag")
+	var fresh := lesson == 0 and order == 0
+	menu_play.text = tx.t("ui_menu_play" if fresh else "ui_menu_continue")
+	menu_house.text = tx.t("ui_chapters")
+	menu_project.text = tx.t("ui_project")
+	menu_tutorial.text = tx.t("ui_tutorial")
+	lang_btn.text = tx.t("ui_menu_lang", {"l": tx.lang.to_upper()})
+	sound_btn.text = tx.t("ui_sound_on" if sound else "ui_sound_off")
+	var total := 0
+	for k in best_stars:
+		total += int(best_stars[k])
+	if fresh:
+		menu_progress.text = ""
+	elif lesson < lessons.size():
+		menu_progress.text = tx.t("ui_lesson", {"n": lesson + 1, "m": lessons.size()})
+	else:
+		menu_progress.text = tx.t("ui_menu_progress", {"n": mini(order + 1, orders.size()), "m": orders.size(), "s": total})
+
+
+func show_menu() -> void:
+	menu_return = false
+	if house3d != null:
+		house3d.close()
+	picker_layer.visible = false
+	_update_menu_texts()
+	menu_face.set_client(int(Time.get_ticks_msec()) % 997 if is_inside_tree() and get_tree().current_scene == self else 7)
+	menu_face.react("happy", tx.t("ui_menu_hello"), 3600.0)  # облачко держится, пока открыто меню
+	menu_art.restart()
+	menu_layer.visible = true
+	layout_layers()
+
+
+func hide_menu() -> void:
+	menu_layer.visible = false
+
+
+func play_from_menu() -> void:
+	hide_menu()
+	if editor != null:
+		editor.close()
+
+
+func _menu_house() -> void:
+	hide_menu()
+	open_picker()
+	menu_return = true
+
+
+func _menu_project() -> void:
+	hide_menu()
+	open_project()
+	menu_return = true
+
+
+func _menu_tutorial() -> void:
+	hide_menu()
+	pick_tutorial()
+
+
+func toggle_sound() -> void:
+	sound = not sound
+	save_progress()
+	_update_menu_texts()
+	play("place")
+
+
+## «Назад» (Android): закрыть верхний слой; в игре — меню; в меню — выйти.
+func back() -> void:
+	if house3d != null:
+		house3d.close()
+	elif editor != null:
+		editor.close()
+	elif picker_layer.visible:
+		close_picker()
+	elif not menu_layer.visible:
+		show_menu()
+	elif is_inside_tree():
+		get_tree().quit()
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_GO_BACK_REQUEST:
+		back()
+
+
+## Картинка меню: план квартиры собирается из комнат по одной.
+class MenuArt extends Control:
+	const B = preload("res://game/ui/board.gd")
+	## [x, y, w, h, тип] на сетке 8×4
+	const ROOMS := [
+		[0, 0, 3, 2, "kitchen"], [3, 0, 3, 2, "living"], [6, 0, 2, 2, "bedroom"],
+		[0, 2, 2, 2, "bathroom"], [2, 2, 2, 2, "hall"], [4, 2, 2, 2, "kids"], [6, 2, 2, 2, "office"],
+	]
+	var _t0 := 0.0
+
+	func _init() -> void:
+		custom_minimum_size = Vector2(620, 250)
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	func restart() -> void:
+		_t0 = Time.get_ticks_msec() / 1000.0
+
+	func _process(_d: float) -> void:
+		if is_visible_in_tree() and Time.get_ticks_msec() / 1000.0 - _t0 < 2.5:
+			queue_redraw()
+
+	func _draw() -> void:
+		var t := Time.get_ticks_msec() / 1000.0 - _t0
+		var cs := minf(size.x / 8.0, size.y / 4.0)
+		var o := Vector2((size.x - cs * 8.0) / 2.0, (size.y - cs * 4.0) / 2.0)
+		draw_rect(Rect2(o, Vector2(8, 4) * cs), B.PLAN)
+		for k in ROOMS.size():
+			var m: Array = ROOMS[k]
+			var a := clampf((t - 0.25 * k) / 0.3, 0.0, 1.0)
+			if a <= 0.0:
+				continue
+			var r := Rect2(o + Vector2(m[0], m[1]) * cs, Vector2(m[2], m[3]) * cs)
+			var sc := 0.85 + 0.15 * a
+			r = Rect2(r.get_center() - r.size * sc / 2.0, r.size * sc)
+			draw_rect(r.grow(-2.0), Color(B.ROOM_COLORS[m[4]], a))
+			for it in B.FURNITURE.get(m[4], []):
+				var fr := Rect2(r.position + Vector2(it[0], it[1]) * r.size, Vector2(it[2], it[3]) * r.size)
+				var col := Color(String(it[4]), a)
+				if it[5]:
+					draw_circle(fr.get_center(), minf(fr.size.x, fr.size.y) / 2.0, col)
+				else:
+					draw_rect(fr, col)
+		var wall := Color("#E8DCC8")
+		draw_rect(Rect2(o, Vector2(8, 4) * cs), wall, false, 5.0)
+		for wx in [1, 4, 6.5]:
+			draw_line(o + Vector2(wx, 0) * cs, o + Vector2(wx + 1, 0) * cs, Color("#8FD3FF"), 5.0)
+		draw_line(o + Vector2(2.5, 4) * cs, o + Vector2(3.5, 4) * cs, GOLD, 8.0)
