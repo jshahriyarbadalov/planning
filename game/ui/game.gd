@@ -1005,6 +1005,12 @@ func _update_menu_texts() -> void:
 		return
 	menu_brand.text = tx.t("ui_menu_brand")
 	menu_title.text = tx.t("ui_menu_title")
+	# длинное название (az: «Layihələndirmə») — шрифт меньше, чтобы влезло в ширину меню
+	var fs := 76
+	var font := menu_title.get_theme_font("font")
+	while fs > 40 and font.get_string_size(menu_title.text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x > 600:
+		fs -= 2
+	menu_title.add_theme_font_size_override("font_size", fs)
 	menu_tag.text = tx.t("ui_menu_tag")
 	var fresh := lesson == 0 and order == 0
 	menu_play.text = tx.t("ui_menu_play" if fresh else "ui_menu_continue")
