@@ -5,7 +5,7 @@ extends RefCounted
 
 const RATE := 22050
 const SeededRng = preload("res://addons/master_core/rng/seeded_rng.gd")
-const NAMES: Array[String] = ["pick", "snap", "wish", "unhappy", "win", "star", "undo"]
+const NAMES: Array[String] = ["pick", "snap", "wish", "unhappy", "win", "star", "undo", "twist"]
 
 static var _cache := {}
 
@@ -22,6 +22,7 @@ static func get_stream(name: String) -> AudioStreamWAV:
 		"win": s = _win()
 		"star": s = _star()
 		"undo": s = _undo()
+		"twist": s = _twist()
 		_: s = PackedFloat32Array([0.0])
 	var st := _to_wav(s)
 	_cache[name] = st
@@ -127,4 +128,20 @@ static func _undo() -> PackedFloat32Array:
 		var t := float(i) / RATE
 		ph += TAU * (600.0 - 1800.0 * t) / RATE
 		out[i] = 0.2 * sin(ph) * exp(-t * 25.0)
+	return out
+
+
+## Клиент передумал: «хм?» — две ноты вниз и вопросительная вверх.
+static func _twist() -> PackedFloat32Array:
+	var notes := [[0.0, 440.0], [0.16, 392.0], [0.34, 587.33]]
+	var out := _buf(0.75)
+	for i in out.size():
+		var t := float(i) / RATE
+		var v := 0.0
+		for nt in notes:
+			var tt: float = t - float(nt[0])
+			if tt >= 0.0:
+				var f: float = nt[1] * (1.0 + (0.04 * tt if nt[1] > 500.0 else 0.0))
+				v += (sin(TAU * f * tt) + 0.3 * sin(TAU * 2.0 * f * tt)) * exp(-tt * 6.0) * minf(1.0, tt * 200.0)
+		out[i] = 0.16 * v
 	return out

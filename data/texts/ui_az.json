@@ -70,6 +70,12 @@
   "tip_wrong": "{a} öz yerində deyil.",
   "tip_cond": "«{a}» otağından başla. İstəyi düşün: {c}",
   "tip_start": "«{a}» otağından başla.",
-  "tip_none": "Hər şey düzgündür — planı doldur."
+  "tip_none": "Hər şey düzgündür — planı doldur.",
+  "say_twist": "Hmm… fikrimi dəyişdim!",
+  "say_twist_lucky": "Bir də istəyirdim… a, artıq belədir!",
+  "ui_twist": "Müştəri fikrini dəyişdi",
+  "ui_twist_tag": "Yeni",
+  "ui_par_twist": "ən az gediş: {p} (fikrini dəyişdi: +{e})",
+  "twist_intro": "Müştəri plana baxıb yeni istək əlavə etdi. Həyatda da belə olur: otaqların yerini dəyiş ki, bu istək də yerinə yetsin. Ən az gediş sayı yerini dəyişməli olan otaq sayı qədər artdı."
  }
 }

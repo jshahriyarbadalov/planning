@@ -70,6 +70,12 @@
   "tip_wrong": "{a} is in the wrong place.",
   "tip_cond": "Start with «{a}». Think about the wish: {c}",
   "tip_start": "Start with «{a}».",
-  "tip_none": "Everything is right — just fill the plan."
+  "tip_none": "Everything is right — just fill the plan.",
+  "say_twist": "Hmm… I changed my mind!",
+  "say_twist_lucky": "One more thing… oh, it's already done!",
+  "ui_twist": "The client changed their mind",
+  "ui_twist_tag": "New",
+  "ui_par_twist": "fewest moves: {p} (changed mind: +{e})",
+  "twist_intro": "The client looked at the plan and added a wish. It happens in real life too: move rooms so this one is met as well. The fewest-moves target grew by exactly the number of rooms you need to move."
  }
 }

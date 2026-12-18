@@ -15,6 +15,7 @@ const Stars = preload("res://game/logic/stars.gd")
 const StudioIntro = preload("res://game/ui/studio_intro.gd")
 const House3D = preload("res://game/ui/house3d.gd")
 const Hints = preload("res://game/logic/hints.gd")
+const Twist = preload("res://game/logic/twist.gd")
 
 const MASTER_MOVE_COST := 30
 const COINS_PER_STAR := 10
@@ -45,6 +46,9 @@ var stats: Array = []      ## по пройденным уровням: врем
 var best_stars := {}       ## номер заказа (строкой) → лучшие звёзды
 var coins := 0
 var hinted := false        ## в этом заказе был «Ход мастера» — максимум 2 звезды
+var twist_extra := 0       ## клиент передумал: на столько комнат выросла норма ходов
+var new_wishes: Array = [] ## номера желаний, которые клиент добавил в этом заказе
+var twist_seen := false    ## объяснение «клиент передумал» уже показано
 var last_stat := {}
 var _level_start := 0
 var _players: Array = []
@@ -403,10 +407,11 @@ func _load_progress() -> void:
 		if p.get("stars") is Dictionary:
 			best_stars = p["stars"]
 		coins = int(p.get("coins", 0))
+		twist_seen = bool(p.get("twist_seen", false))
 
 
 func save_progress() -> void:
-	JsonIo.write(save_path, {"lesson": lesson, "order": order, "lang": tx.lang, "stats": stats, "stars": best_stars, "coins": coins})
+	JsonIo.write(save_path, {"lesson": lesson, "order": order, "lang": tx.lang, "stats": stats, "stars": best_stars, "coins": coins, "twist_seen": twist_seen})
 
 
 # ---------- ход игры ----------
@@ -454,6 +459,8 @@ func _load_level(d: Dictionary) -> void:
 	win_btn.visible = true
 	board.setup(lv, tx)
 	hinted = false
+	twist_extra = 0
+	new_wishes = []
 	face.set_client(int(lv.seed_value) + idx * 131)
 	_level_start = Time.get_ticks_msec()
 	_update_texts()
@@ -465,7 +472,10 @@ func _on_board_changed() -> void:
 	var before: Array = last_eval.get("conds", [])
 	_refresh()
 	if last_eval.get("win", false) and not won:
-		_on_win()
+		if not lv.twist.is_empty():
+			_on_twist()
+		else:
+			_on_win()
 		return
 	# реакция клиента: что изменилось в желаниях после этого хода
 	var now: Array = last_eval["conds"]
@@ -484,6 +494,29 @@ func _on_board_changed() -> void:
 		say("happy", "say_happy_%d" % (_say_k % 3 + 1))
 		play("wish")
 	face.set_base(_base_mood())
+
+
+## Клиент передумал: видимые желания выполнены — он добавляет скрытые.
+## Норма ходов растёт на число комнат, которые придётся переставить.
+func _on_twist() -> void:
+	twist_extra = Twist.extra_moves(Twist.rework(lv, board.layout))
+	new_wishes = Twist.apply(lv)
+	_refresh()
+	if last_eval.get("win", false):
+		# повезло: новое желание уже выполнено
+		twist_extra = 0
+		say("happy", "say_twist_lucky")
+		_on_win()
+		return
+	face.react("thinking", tx.t("say_twist"), 2.6)
+	face.set_base("neutral")
+	play("twist")
+	if haptics and OS.has_feature("mobile"):
+		Input.vibrate_handheld(25)
+	if not twist_seen:
+		twist_seen = true
+		save_progress()
+		coach.start([{"target": "wishes", "text": "twist_intro"}], false, tx.t("ui_twist"))
 
 
 func _base_mood() -> String:
@@ -548,6 +581,10 @@ func _refresh() -> void:
 		var s: String = tx.condition(lv, c)
 		if boss:
 			s = tx.t("ui_client", {"n": int(c["client"]) + 1}) + ": " + s
+		if new_wishes.has(k):
+			s = tx.t("ui_twist_tag") + ": " + s
+			if not ok:
+				l.add_theme_color_override("font_color", GOLD)
 		l.text = s
 		row.add_child(l)
 		wishes_box.add_child(row)
@@ -570,7 +607,9 @@ func _on_win() -> void:
 		"ms": Time.get_ticks_msec() - _level_start,
 		"moves": board.moves, "undos": board.undos, "resets": board.resets,
 		"rooms": lv.rooms.size(),
-		"stars": Stars.stars(board.moves, lv.rooms.size()) if mode == "order" else 0,
+		"stars": Stars.stars(board.moves, lv.rooms.size(), twist_extra) if mode == "order" else 0,
+		"par": Stars.par(lv.rooms.size(), twist_extra),
+		"twist": twist_extra,
 	}
 	last_stat["coins"] = 0
 	last_stat["hinted"] = hinted
@@ -678,7 +717,11 @@ func show_win() -> void:
 	var st := int(last_stat.get("stars", 0))
 	win_stars.visible = st > 0
 	win_par.visible = st > 0
-	win_par.text = tx.t("ui_par", {"p": Stars.par(int(last_stat.get("rooms", 0)))})
+	var par := int(last_stat.get("par", Stars.par(int(last_stat.get("rooms", 0)))))
+	if int(last_stat.get("twist", 0)) > 0:
+		win_par.text = tx.t("ui_par_twist", {"p": par, "e": last_stat["twist"]})
+	else:
+		win_par.text = tx.t("ui_par", {"p": par})
 	if last_stat.get("hinted", false):
 		win_par.text += " · " + tx.t("ui_hint_capped")
 	var gain := int(last_stat.get("coins", 0))

@@ -93,7 +93,7 @@
     "solutions": 2,
     "features": {
      "rooms": 5,
-     "tilings_log2": 3.0,
+     "tilings_log2": 3,
      "conds": 2,
      "graph_conds": 0,
      "solver_log10": 2.63144376901317,
@@ -200,7 +200,7 @@
     "solutions": 2,
     "features": {
      "rooms": 5,
-     "tilings_log2": 3.0,
+     "tilings_log2": 3,
      "conds": 2,
      "graph_conds": 0,
      "solver_log10": 2.68484536164441,
@@ -312,7 +312,7 @@
     "solutions": 2,
     "features": {
      "rooms": 5,
-     "tilings_log2": 4.0,
+     "tilings_log2": 4,
      "conds": 2,
      "graph_conds": 0,
      "solver_log10": 2.23044892137827,
@@ -425,7 +425,7 @@
     "solutions": 2,
     "features": {
      "rooms": 5,
-     "tilings_log2": 3.0,
+     "tilings_log2": 3,
      "conds": 2,
      "graph_conds": 0,
      "solver_log10": 2.80617997398389,
@@ -542,13 +542,13 @@
     "solutions": 2,
     "features": {
      "rooms": 5,
-     "tilings_log2": 3.0,
+     "tilings_log2": 3,
      "conds": 2,
      "graph_conds": 0,
      "solver_log10": 1.89762709129044,
      "solutions": 2
     },
-    "difficulty_raw": 6.0,
+    "difficulty_raw": 6,
     "gen_ms": 2,
     "attempts": 32,
     "index": 5,
@@ -654,7 +654,7 @@
     "solutions": 2,
     "features": {
      "rooms": 5,
-     "tilings_log2": 4.0,
+     "tilings_log2": 4,
      "conds": 2,
      "graph_conds": 0,
      "solver_log10": 2.56820172406699,
@@ -1729,7 +1729,7 @@
     "solutions": 2,
     "features": {
      "rooms": 5,
-     "tilings_log2": 4.0,
+     "tilings_log2": 4,
      "conds": 2,
      "graph_conds": 0,
      "solver_log10": 2.59988307207369,
@@ -2477,7 +2477,7 @@
     "solutions": 2,
     "features": {
      "rooms": 5,
-     "tilings_log2": 3.0,
+     "tilings_log2": 3,
      "conds": 2,
      "graph_conds": 0,
      "solver_log10": 2.64542226934909,
@@ -2591,7 +2591,7 @@
     "solutions": 2,
     "features": {
      "rooms": 5,
-     "tilings_log2": 3.0,
+     "tilings_log2": 3,
      "conds": 2,
      "graph_conds": 0,
      "solver_log10": 2.96661098668193,
@@ -3091,7 +3091,7 @@
     "solutions": 1,
     "features": {
      "rooms": 6,
-     "tilings_log2": 4.0,
+     "tilings_log2": 4,
      "conds": 2,
      "graph_conds": 0,
      "solver_log10": 2.75281643118827,
@@ -3184,11 +3184,6 @@
     {
      "type": "window",
      "room": 2
-    },
-    {
-     "type": "not_adjacent",
-     "a": 2,
-     "b": 4
     }
    ],
    "solution": [
@@ -3242,8 +3237,19 @@
     "chapter": 3,
     "boss": false,
     "intro": "",
-    "mode": "ramp"
-   }
+    "mode": "ramp",
+    "twist": {
+     "phase1_solutions": 10,
+     "frac": 0.2
+    }
+   },
+   "twist": [
+    {
+     "type": "not_adjacent",
+     "a": 2,
+     "b": 4
+    }
+   ]
   },
   {
    "plan": [
@@ -4155,7 +4161,7 @@
     "solutions": 2,
     "features": {
      "rooms": 6,
-     "tilings_log2": 4.0,
+     "tilings_log2": 4,
      "conds": 2,
      "graph_conds": 0,
      "solver_log10": 3.24993175663419,
@@ -4498,10 +4504,6 @@
      "type": "adjacent",
      "a": 2,
      "b": 3
-    },
-    {
-     "type": "sun",
-     "room": 5
     }
    ],
    "solution": [
@@ -4555,8 +4557,18 @@
     "chapter": 4,
     "boss": false,
     "intro": "",
-    "mode": "relax"
-   }
+    "mode": "relax",
+    "twist": {
+     "phase1_solutions": 8,
+     "frac": 0.25
+    }
+   },
+   "twist": [
+    {
+     "type": "sun",
+     "room": 5
+    }
+   ]
   },
   {
    "plan": [
@@ -5819,10 +5831,6 @@
    ],
    "conditions": [
     {
-     "type": "entrance",
-     "room": 1
-    },
-    {
      "type": "window",
      "room": 5
     },
@@ -5883,8 +5891,18 @@
     "chapter": 5,
     "boss": false,
     "intro": "",
-    "mode": "ramp"
-   }
+    "mode": "ramp",
+    "twist": {
+     "phase1_solutions": 10,
+     "frac": 0.1
+    }
+   },
+   "twist": [
+    {
+     "type": "entrance",
+     "room": 1
+    }
+   ]
   },
   {
    "plan": [
@@ -6805,7 +6823,7 @@
     "solutions": 1,
     "features": {
      "rooms": 6,
-     "tilings_log2": 4.0,
+     "tilings_log2": 4,
      "conds": 2,
      "graph_conds": 1,
      "solver_log10": 3.29754166781816,
@@ -7155,11 +7173,6 @@
     {
      "type": "entrance",
      "room": 0
-    },
-    {
-     "type": "far",
-     "room": 3,
-     "between": 2
     }
    ],
    "solution": [
@@ -7200,7 +7213,7 @@
     "solutions": 2,
     "features": {
      "rooms": 6,
-     "tilings_log2": 7.0,
+     "tilings_log2": 7,
      "conds": 2,
      "graph_conds": 1,
      "solver_log10": 2.88986172125819,
@@ -7213,8 +7226,19 @@
     "chapter": 6,
     "boss": false,
     "intro": "",
-    "mode": "ramp"
-   }
+    "mode": "ramp",
+    "twist": {
+     "phase1_solutions": 28,
+     "frac": 0.07
+    }
+   },
+   "twist": [
+    {
+     "type": "far",
+     "room": 3,
+     "between": 2
+    }
+   ]
   },
   {
    "plan": [
@@ -8576,10 +8600,6 @@
     {
      "type": "entrance",
      "room": 3
-    },
-    {
-     "type": "sun",
-     "room": 1
     }
    ],
    "solution": [
@@ -8633,8 +8653,18 @@
     "chapter": 7,
     "boss": false,
     "intro": "",
-    "mode": "random"
-   }
+    "mode": "random",
+    "twist": {
+     "phase1_solutions": 10,
+     "frac": 0.2
+    }
+   },
+   "twist": [
+    {
+     "type": "sun",
+     "room": 1
+    }
+   ]
   },
   {
    "plan": [
@@ -8755,7 +8785,7 @@
     "solutions": 2,
     "features": {
      "rooms": 6,
-     "tilings_log2": 5.0,
+     "tilings_log2": 5,
      "conds": 2,
      "graph_conds": 0,
      "solver_log10": 3.22219604630172,
@@ -8886,7 +8916,7 @@
     "solutions": 2,
     "features": {
      "rooms": 6,
-     "tilings_log2": 5.0,
+     "tilings_log2": 5,
      "conds": 2,
      "graph_conds": 1,
      "solver_log10": 3.62055244472944,
@@ -9187,7 +9217,7 @@
     "solutions": 2,
     "features": {
      "rooms": 6,
-     "tilings_log2": 4.0,
+     "tilings_log2": 4,
      "conds": 2,
      "graph_conds": 0,
      "solver_log10": 3.27875360095283,
@@ -9962,11 +9992,6 @@
      "type": "not_adjacent",
      "a": 2,
      "b": 4
-    },
-    {
-     "type": "far",
-     "room": 3,
-     "between": 2
     }
    ],
    "solution": [
@@ -10025,8 +10050,19 @@
     "chapter": 8,
     "boss": false,
     "intro": "",
-    "mode": "relax"
-   }
+    "mode": "relax",
+    "twist": {
+     "phase1_solutions": 56,
+     "frac": 0.04
+    }
+   },
+   "twist": [
+    {
+     "type": "far",
+     "room": 3,
+     "between": 2
+    }
+   ]
   },
   {
    "plan": [
@@ -11396,11 +11432,6 @@
    ],
    "conditions": [
     {
-     "type": "far",
-     "room": 5,
-     "between": 2
-    },
-    {
      "type": "avoid",
      "room": 3,
      "via": 6
@@ -11467,8 +11498,19 @@
     "chapter": 9,
     "boss": false,
     "intro": "",
-    "mode": "ramp"
-   }
+    "mode": "ramp",
+    "twist": {
+     "phase1_solutions": 8,
+     "frac": 0.25
+    }
+   },
+   "twist": [
+    {
+     "type": "far",
+     "room": 5,
+     "between": 2
+    }
+   ]
   },
   {
    "plan": [
@@ -12628,7 +12670,7 @@
     "solutions": 2,
     "features": {
      "rooms": 7,
-     "tilings_log2": 4.0,
+     "tilings_log2": 4,
      "conds": 3,
      "graph_conds": 0,
      "solver_log10": 3.29710365014926,
@@ -12861,11 +12903,6 @@
      "type": "not_adjacent",
      "a": 1,
      "b": 3
-    },
-    {
-     "type": "avoid",
-     "room": 5,
-     "via": 0
     }
    ],
    "solution": [
@@ -12924,8 +12961,19 @@
     "chapter": 10,
     "boss": false,
     "intro": "",
-    "mode": "ramp"
-   }
+    "mode": "ramp",
+    "twist": {
+     "phase1_solutions": 10,
+     "frac": 0.2
+    }
+   },
+   "twist": [
+    {
+     "type": "avoid",
+     "room": 5,
+     "via": 0
+    }
+   ]
   },
   {
    "plan": [
@@ -13199,7 +13247,7 @@
     "solutions": 1,
     "features": {
      "rooms": 7,
-     "tilings_log2": 7.0,
+     "tilings_log2": 7,
      "conds": 2,
      "graph_conds": 1,
      "solver_log10": 3.94359343276837,
@@ -14096,7 +14144,7 @@
     "solutions": 1,
     "features": {
      "rooms": 7,
-     "tilings_log2": 5.0,
+     "tilings_log2": 5,
      "conds": 2,
      "graph_conds": 0,
      "solver_log10": 3.76760106805034,
@@ -14337,11 +14385,6 @@
    ],
    "conditions": [
     {
-     "type": "adjacent",
-     "a": 1,
-     "b": 6
-    },
-    {
      "type": "not_adjacent",
      "a": 1,
      "b": 3
@@ -14408,8 +14451,19 @@
     "chapter": 11,
     "boss": false,
     "intro": "",
-    "mode": "ramp"
-   }
+    "mode": "ramp",
+    "twist": {
+     "phase1_solutions": 4,
+     "frac": 0.25
+    }
+   },
+   "twist": [
+    {
+     "type": "adjacent",
+     "a": 1,
+     "b": 6
+    }
+   ]
   },
   {
    "plan": [
@@ -15853,11 +15907,6 @@
      "type": "adjacent",
      "a": 3,
      "b": 5
-    },
-    {
-     "type": "wet",
-     "a": 2,
-     "b": 3
     }
    ],
    "solution": [
@@ -15921,8 +15970,19 @@
     "chapter": 12,
     "boss": false,
     "intro": "",
-    "mode": "relax"
-   }
+    "mode": "relax",
+    "twist": {
+     "phase1_solutions": 16,
+     "frac": 0.13
+    }
+   },
+   "twist": [
+    {
+     "type": "wet",
+     "a": 2,
+     "b": 3
+    }
+   ]
   },
   {
    "plan": [
@@ -17365,11 +17425,6 @@
      "type": "far",
      "room": 2,
      "between": 3
-    },
-    {
-     "type": "wet",
-     "a": 4,
-     "b": 3
     }
    ],
    "solution": [
@@ -17428,8 +17483,19 @@
     "chapter": 13,
     "boss": false,
     "intro": "",
-    "mode": "random"
-   }
+    "mode": "random",
+    "twist": {
+     "phase1_solutions": 14,
+     "frac": 0.14
+    }
+   },
+   "twist": [
+    {
+     "type": "wet",
+     "a": 4,
+     "b": 3
+    }
+   ]
   },
   {
    "plan": [
@@ -17728,7 +17794,7 @@
      "solver_log10": 3.80284211273907,
      "solutions": 2
     },
-    "difficulty_raw": 12.0,
+    "difficulty_raw": 12,
     "gen_ms": 50,
     "attempts": 7,
     "index": 129,
@@ -18899,10 +18965,6 @@
    ],
    "conditions": [
     {
-     "type": "entrance",
-     "room": 5
-    },
-    {
      "type": "adjacent",
      "a": 1,
      "b": 4
@@ -18979,8 +19041,18 @@
     "chapter": 14,
     "boss": false,
     "intro": "",
-    "mode": "ramp"
-   }
+    "mode": "ramp",
+    "twist": {
+     "phase1_solutions": 30,
+     "frac": 0.07
+    }
+   },
+   "twist": [
+    {
+     "type": "entrance",
+     "room": 5
+    }
+   ]
   },
   {
    "plan": [
@@ -20515,10 +20587,6 @@
    ],
    "conditions": [
     {
-     "type": "window",
-     "room": 3
-    },
-    {
      "type": "adjacent",
      "a": 5,
      "b": 6
@@ -20594,8 +20662,18 @@
     "chapter": 15,
     "boss": false,
     "intro": "",
-    "mode": "ramp"
-   }
+    "mode": "ramp",
+    "twist": {
+     "phase1_solutions": 8,
+     "frac": 0.25
+    }
+   },
+   "twist": [
+    {
+     "type": "window",
+     "room": 3
+    }
+   ]
   },
   {
    "plan": [
@@ -22169,11 +22247,6 @@
     {
      "type": "adjacent",
      "a": 4,
-     "b": 5
-    },
-    {
-     "type": "adjacent",
-     "a": 4,
      "b": 6
     },
     {
@@ -22243,8 +22316,19 @@
     "chapter": 16,
     "boss": false,
     "intro": "",
-    "mode": "relax"
-   }
+    "mode": "relax",
+    "twist": {
+     "phase1_solutions": 12,
+     "frac": 0.17
+    }
+   },
+   "twist": [
+    {
+     "type": "adjacent",
+     "a": 4,
+     "b": 5
+    }
+   ]
   },
   {
    "plan": [
@@ -23828,10 +23912,6 @@
      "room": 4
     },
     {
-     "type": "window",
-     "room": 0
-    },
-    {
      "type": "not_adjacent",
      "a": 0,
      "b": 2
@@ -23903,8 +23983,18 @@
     "chapter": 17,
     "boss": false,
     "intro": "",
-    "mode": "ramp"
-   }
+    "mode": "ramp",
+    "twist": {
+     "phase1_solutions": 20,
+     "frac": 0.1
+    }
+   },
+   "twist": [
+    {
+     "type": "window",
+     "room": 0
+    }
+   ]
   },
   {
    "plan": [
@@ -25507,10 +25597,6 @@
    ],
    "conditions": [
     {
-     "type": "entrance",
-     "room": 6
-    },
-    {
      "type": "adjacent",
      "a": 6,
      "b": 7
@@ -25592,8 +25678,18 @@
     "chapter": 18,
     "boss": false,
     "intro": "",
-    "mode": "ramp"
-   }
+    "mode": "ramp",
+    "twist": {
+     "phase1_solutions": 167,
+     "frac": 0.01
+    }
+   },
+   "twist": [
+    {
+     "type": "entrance",
+     "room": 6
+    }
+   ]
   },
   {
    "plan": [
@@ -26594,7 +26690,7 @@
     "solutions": 2,
     "features": {
      "rooms": 8,
-     "tilings_log2": 8.0,
+     "tilings_log2": 8,
      "conds": 4,
      "graph_conds": 2,
      "solver_log10": 4.29620433046336,
@@ -27184,10 +27280,6 @@
    ],
    "conditions": [
     {
-     "type": "window",
-     "room": 3
-    },
-    {
      "type": "riser",
      "room": 5
     },
@@ -27263,8 +27355,18 @@
     "chapter": 19,
     "boss": false,
     "intro": "",
-    "mode": "random"
-   }
+    "mode": "random",
+    "twist": {
+     "phase1_solutions": 18,
+     "frac": 0.11
+    }
+   },
+   "twist": [
+    {
+     "type": "window",
+     "room": 3
+    }
+   ]
   },
   {
    "plan": [
@@ -28880,10 +28982,6 @@
      "room": 0
     },
     {
-     "type": "riser",
-     "room": 4
-    },
-    {
      "type": "sun",
      "room": 5
     },
@@ -28959,8 +29057,18 @@
     "chapter": 20,
     "boss": false,
     "intro": "",
-    "mode": "ramp"
-   }
+    "mode": "ramp",
+    "twist": {
+     "phase1_solutions": 12,
+     "frac": 0.08
+    }
+   },
+   "twist": [
+    {
+     "type": "riser",
+     "room": 4
+    }
+   ]
   },
   {
    "plan": [

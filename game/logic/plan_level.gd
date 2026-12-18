@@ -36,6 +36,8 @@ var sun := -1             ## солнечная сторона (Dir) или -1
 var rooms: Array[Dictionary] = []    ## {"type": String, "w": int, "h": int}
 var conditions: Array = []           ## формат — game/logic/conditions.gd
 var solution: Array = []             ## раскладка-решение; пусто, если не задано
+var twist: Array = []                ## «клиент передумал»: желания, которые клиент добавит,
+                                     ## когда выполнены все видимые (решение учитывает и их)
 var seed_value := 0
 var meta := {}
 
@@ -63,6 +65,7 @@ static func from_dict(src: Dictionary):
 	for r in d.get("rooms", []):
 		lv.rooms.append({"type": String(r["type"]), "w": int(r["w"]), "h": int(r["h"])})
 	lv.conditions = (d.get("conditions", []) as Array).duplicate(true)
+	lv.twist = (d.get("twist", []) as Array).duplicate(true)
 	for p in d.get("solution", []):
 		lv.solution.append(null if p == null else {"x": int(p["x"]), "y": int(p["y"]), "rot": int(p.get("rot", 0))})
 	lv.seed_value = int(d.get("seed", 0))
@@ -91,6 +94,8 @@ func to_dict() -> Dictionary:
 		rs.append({"type": r["type"], "w": r["w"], "h": r["h"]})
 	d["rooms"] = rs
 	d["conditions"] = conditions.duplicate(true)
+	if not twist.is_empty():
+		d["twist"] = twist.duplicate(true)
 	if not solution.is_empty():
 		var sol := []
 		for p in solution:
