@@ -17,6 +17,7 @@ const House3D = preload("res://game/ui/house3d.gd")
 const Hints = preload("res://game/logic/hints.gd")
 const Twist = preload("res://game/logic/twist.gd")
 const BuildingScript = preload("res://game/ui/building.gd")
+const ProjectEditor = preload("res://game/ui/editor.gd")
 
 const MASTER_MOVE_COST := 30
 const COINS_PER_STAR := 10
@@ -69,6 +70,9 @@ var picker_title: Label
 var picker_sub: Label
 var pending_floor := 0      ## этаж заселён — показать дом после «Дальше»
 var picker_tutorial: Button
+var picker_project: Button
+var editor = null           ## «Свой проект» (P-13), создаётся по кнопке
+var project_path := "user://projects.json"
 var picker_close: Button
 var wishes_box: VBoxContainer
 var face
@@ -303,11 +307,13 @@ func _build_picker() -> void:
 	building = BuildingScript.new()
 	building.floor_picked.connect(pick_chapter)
 	box.add_child(building)
-	picker_tutorial = Button.new()
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 10)
+	box.add_child(row)
+	picker_project = _button(row, open_project)
+	picker_project.custom_minimum_size = Vector2(0, 64)
+	picker_tutorial = _button(row, pick_tutorial)
 	picker_tutorial.custom_minimum_size = Vector2(0, 64)
-	picker_tutorial.add_theme_font_size_override("font_size", 26)
-	picker_tutorial.pressed.connect(pick_tutorial)
-	box.add_child(picker_tutorial)
 	picker_close = Button.new()
 	picker_close.flat = true
 	picker_close.custom_minimum_size = Vector2(0, 56)
@@ -330,6 +336,7 @@ func open_picker(celebrate: int = 0) -> void:
 		picker_title.text = tx.t("ui_house")
 	picker_sub.text = tx.t("ui_pick_chapter")
 	picker_tutorial.text = tx.t("ui_tutorial")
+	picker_project.text = tx.t("ui_project")
 	picker_close.text = tx.t("ui_close")
 	picker_layer.visible = true
 
@@ -348,6 +355,19 @@ func pick_chapter(ch: int) -> void:
 	if orders.is_empty():
 		return
 	load_order(j)
+
+
+## «Свой проект»: редактор макета поверх игры; 3D — тем же показом.
+func open_project() -> void:
+	picker_layer.visible = false
+	if editor != null:
+		return
+	editor = ProjectEditor.new()
+	editor.setup(tx, project_path)
+	editor.z_index = 40
+	editor.closed.connect(func(): editor = null)
+	editor.show_3d.connect(open_3d_for)
+	add_child(editor)
 
 
 func pick_tutorial() -> void:
@@ -676,10 +696,15 @@ func master_move() -> void:
 
 ## 3D-показ готовой квартиры — только по кнопке; при закрытии освобождается.
 func open_3d() -> void:
-	if house3d != null or lv == null:
+	if lv != null:
+		open_3d_for(lv, board.layout.duplicate(true))
+
+
+func open_3d_for(level, lay: Array) -> void:
+	if house3d != null:
 		return
 	house3d = House3D.new()
-	house3d.setup(lv, board.layout.duplicate(true), tx)
+	house3d.setup(level, lay, tx)
 	house3d.z_index = 50
 	house3d.closed.connect(func(): house3d = null)
 	add_child(house3d)
