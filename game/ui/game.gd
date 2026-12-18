@@ -13,6 +13,7 @@ const FaceScript = preload("res://game/ui/client_face.gd")
 const Sfx = preload("res://game/ui/sfx.gd")
 const Stars = preload("res://game/logic/stars.gd")
 const StudioIntro = preload("res://game/ui/studio_intro.gd")
+const House3D = preload("res://game/ui/house3d.gd")
 
 const LESSONS := "res://levels/tutorial/lessons.json"
 const CAMPAIGN := "res://levels/packs/campaign_v0.json"
@@ -65,6 +66,8 @@ var win_stats: Label
 var win_stars
 var win_par: Label
 var win_btn: Button
+var btn_3d: Button
+var house3d = null        ## 3D-показ: создаётся только по кнопке «3D»
 
 
 func _ready() -> void:
@@ -214,11 +217,19 @@ func _build() -> void:
 	win_par = _label(20, MUTED)
 	win_par.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	wbox.add_child(win_par)
+	var wbtns := HBoxContainer.new()
+	wbtns.add_theme_constant_override("separation", 14)
+	wbox.add_child(wbtns)
+	btn_3d = Button.new()
+	btn_3d.custom_minimum_size = Vector2(120, 80)
+	btn_3d.add_theme_font_size_override("font_size", 30)
+	btn_3d.pressed.connect(open_3d)
+	wbtns.add_child(btn_3d)
 	win_btn = Button.new()
-	win_btn.custom_minimum_size = Vector2(360, 80)
+	win_btn.custom_minimum_size = Vector2(320, 80)
 	win_btn.add_theme_font_size_override("font_size", 30)
 	win_btn.pressed.connect(_on_next)
-	wbox.add_child(win_btn)
+	wbtns.add_child(win_btn)
 	win_layer.visible = false
 	_build_picker()
 	resized.connect(layout_layers)
@@ -386,6 +397,7 @@ func start_current() -> void:
 		win_stars.visible = false
 		win_par.visible = false
 		win_btn.visible = false
+		btn_3d.visible = false
 		win_layer.visible = true
 
 
@@ -551,6 +563,18 @@ func _on_win() -> void:
 			show_win()
 
 
+## 3D-показ готовой квартиры — только по кнопке; при закрытии освобождается.
+func open_3d() -> void:
+	if house3d != null or lv == null:
+		return
+	house3d = House3D.new()
+	house3d.setup(lv, board.layout.duplicate(true), tx)
+	house3d.z_index = 50
+	house3d.closed.connect(func(): house3d = null)
+	add_child(house3d)
+	layout_layers()
+
+
 func _show_win_if_won() -> void:
 	if won and not win_layer.visible:
 		show_win()
@@ -564,6 +588,8 @@ func _on_coach_finished() -> void:
 func show_win() -> void:
 	win_label.text = tx.t("ui_win_lesson" if mode == "lesson" else "ui_win")
 	win_btn.text = tx.t("ui_next" if mode == "lesson" else "ui_next_order")
+	btn_3d.text = tx.t("ui_3d")
+	btn_3d.visible = true
 	win_stats.text = stats_text(last_stat)
 	win_stats.visible = not last_stat.is_empty()
 	var st := int(last_stat.get("stars", 0))

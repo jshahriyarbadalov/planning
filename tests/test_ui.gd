@@ -396,3 +396,51 @@ func test_no_stars_in_lessons() -> bool:
 	check(not g.win_stars.visible, "в уроках звёзд нет")
 	_free(g)
 	return ok()
+
+
+## 3D по кнопке: до нажатия ни одного 3D-узла; после — дом построен; «Закрыть» — снова пусто.
+func test_3d_only_on_button() -> bool:
+	var g := _make()
+	g.coach.stop()  # окно победы урока — после карточек наставника
+	check(g.find_children("*", "Node3D", true, false).is_empty(), "до победы 3D нет")
+	g.board.place(0, 0, 0, 0)
+	g.board.place(1, 1, 0, 0)
+	check(g.win_layer.visible and g.btn_3d.visible, "в окне победы есть кнопка 3D")
+	check_eq(g.btn_3d.text, "3D", "подпись кнопки")
+	check(g.find_children("*", "Node3D", true, false).is_empty(), "без нажатия 3D не загружается")
+	g.btn_3d.pressed.emit()
+	_ready_3d(g)
+	check(g.house3d != null, "3D открыт")
+	check(g.house3d.meshes > 10, "дом построен (%d мешей)" % g.house3d.meshes)
+	check(not g.find_children("*", "MeshInstance3D", true, false).is_empty(), "есть 3D-меши")
+	check(g.house3d.z_index > g.face.z_index, "3D поверх всего, кроме заставки")
+	var h = g.house3d
+	g.btn_3d.pressed.emit()
+	check_eq(g.house3d, h, "повторное нажатие не создаёт второй дом")
+	h.close_btn.pressed.emit()
+	check(g.house3d == null, "закрыт")
+	check(h.is_queued_for_deletion(), "освобождается")
+	_free(g)
+	return ok()
+
+
+func test_3d_in_campaign_order() -> bool:
+	var g := _make()
+	g.load_order(57)
+	var lv = g.lv
+	for r in lv.rooms.size():
+		var p: Dictionary = lv.solution[r]
+		g.board.place(r, p["x"], p["y"], p["rot"])
+	g.open_3d()
+	_ready_3d(g)
+	check(g.house3d != null and g.house3d.meshes > 30, "дом заказа 58 построен")
+	g.house3d.close()
+	_free(g)
+	return ok()
+
+
+
+## Вне запущенного дерева _ready не вызывается сам — как для экрана в _make.
+func _ready_3d(g: Control) -> void:
+	if g.house3d != null and g.house3d.vp == null:
+		g.house3d._ready()
