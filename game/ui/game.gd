@@ -14,6 +14,10 @@ const Sfx = preload("res://game/ui/sfx.gd")
 const Stars = preload("res://game/logic/stars.gd")
 const StudioIntro = preload("res://game/ui/studio_intro.gd")
 const House3D = preload("res://game/ui/house3d.gd")
+const Hints = preload("res://game/logic/hints.gd")
+
+const MASTER_MOVE_COST := 30
+const COINS_PER_STAR := 10
 
 const LESSONS := "res://levels/tutorial/lessons.json"
 const CAMPAIGN := "res://levels/packs/campaign_v0.json"
@@ -39,6 +43,8 @@ var won := false
 var last_eval := {}
 var stats: Array = []      ## по пройденным уровням: время, ходы, отмены — для проверки на телефоне
 var best_stars := {}       ## номер заказа (строкой) → лучшие звёзды
+var coins := 0
+var hinted := false        ## в этом заказе был «Ход мастера» — максимум 2 звезды
 var last_stat := {}
 var _level_start := 0
 var _players: Array = []
@@ -49,6 +55,9 @@ var title: Label
 var subtitle: Label
 var lang_btn: Button
 var chapters_btn: Button
+var coins_lbl: Label
+var hint_btn: Button
+var win_coins: Label
 var picker_layer: CenterContainer
 var picker_grid: GridContainer
 var picker_title: Label
@@ -118,6 +127,15 @@ func _build() -> void:
 	titles.add_child(title)
 	subtitle = _label(22, MUTED)
 	titles.add_child(subtitle)
+	var coin_box := HBoxContainer.new()
+	coin_box.add_theme_constant_override("separation", 6)
+	top.add_child(coin_box)
+	var coin := Coin.new()
+	coin.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	coin_box.add_child(coin)
+	coins_lbl = _label(26, GOLD)
+	coins_lbl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	coin_box.add_child(coins_lbl)
 	chapters_btn = Button.new()
 	chapters_btn.custom_minimum_size = Vector2(120, 64)
 	chapters_btn.add_theme_font_size_override("font_size", 22)
@@ -165,20 +183,24 @@ func _build() -> void:
 		if board.rooms_left() < board.layout.size():
 			board.reset_all()
 			say("unhappy", "say_reset"))
+	hint_btn = _button(bottom, show_hint)
 	for k in 4:
 		var pl := AudioStreamPlayer.new()
 		add_child(pl)
 		_players.append(pl)
 
 	coach = CoachScript.new()
+	coach.z_index = 20  # выше лица клиента (z_index 10 ради облачка)
 	coach.tx = tx
 	coach.target_fn = target_rect
 	coach.finished.connect(_on_coach_finished)
 	coach.skipped.connect(skip_tutorial)
+	coach.action.connect(master_move)
 	add_child(coach)
 
 	# окно победы — внизу, поверх лотка: ожившая квартира остаётся на виду
 	win_layer = VBoxContainer.new()
+	win_layer.z_index = 20  # выше лица клиента
 	win_layer.mouse_filter = Control.MOUSE_FILTER_STOP
 	add_child(win_layer)
 	var wgap := Control.new()
@@ -217,6 +239,9 @@ func _build() -> void:
 	win_par = _label(20, MUTED)
 	win_par.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	wbox.add_child(win_par)
+	win_coins = _label(26, GOLD)
+	win_coins.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	wbox.add_child(win_coins)
 	var wbtns := HBoxContainer.new()
 	wbtns.add_theme_constant_override("separation", 14)
 	wbox.add_child(wbtns)
@@ -247,6 +272,7 @@ func layout_layers() -> void:
 ## Выбор главы — для проверки прототипа на телефоне все главы открыты.
 func _build_picker() -> void:
 	picker_layer = CenterContainer.new()
+	picker_layer.z_index = 20  # выше лица клиента
 	picker_layer.mouse_filter = Control.MOUSE_FILTER_STOP
 	add_child(picker_layer)
 	var pp := PanelContainer.new()
@@ -376,10 +402,11 @@ func _load_progress() -> void:
 			stats = p["stats"]
 		if p.get("stars") is Dictionary:
 			best_stars = p["stars"]
+		coins = int(p.get("coins", 0))
 
 
 func save_progress() -> void:
-	JsonIo.write(save_path, {"lesson": lesson, "order": order, "lang": tx.lang, "stats": stats, "stars": best_stars})
+	JsonIo.write(save_path, {"lesson": lesson, "order": order, "lang": tx.lang, "stats": stats, "stars": best_stars, "coins": coins})
 
 
 # ---------- ход игры ----------
@@ -396,6 +423,7 @@ func start_current() -> void:
 		win_stats.visible = false
 		win_stars.visible = false
 		win_par.visible = false
+		win_coins.visible = false
 		win_btn.visible = false
 		btn_3d.visible = false
 		win_layer.visible = true
@@ -425,6 +453,7 @@ func _load_level(d: Dictionary) -> void:
 	win_layer.visible = false
 	win_btn.visible = true
 	board.setup(lv, tx)
+	hinted = false
 	face.set_client(int(lv.seed_value) + idx * 131)
 	_level_start = Time.get_ticks_msec()
 	_update_texts()
@@ -543,9 +572,18 @@ func _on_win() -> void:
 		"rooms": lv.rooms.size(),
 		"stars": Stars.stars(board.moves, lv.rooms.size()) if mode == "order" else 0,
 	}
+	last_stat["coins"] = 0
+	last_stat["hinted"] = hinted
 	if mode == "order":
+		if hinted:
+			last_stat["stars"] = mini(int(last_stat["stars"]), 2)
 		var key := str(idx)
-		best_stars[key] = maxi(int(best_stars.get(key, 0)), int(last_stat["stars"]))
+		var old := int(best_stars.get(key, 0))
+		var st_now := int(last_stat["stars"])
+		best_stars[key] = maxi(old, st_now)
+		# монеты — только за новые звёзды: повтор без улучшения ничего не даёт
+		last_stat["coins"] = COINS_PER_STAR * maxi(0, st_now - old)
+		coins += int(last_stat["coins"])
 	stats.append(last_stat)
 	if stats.size() > 500:
 		stats.pop_front()
@@ -561,6 +599,51 @@ func _on_win() -> void:
 			get_tree().create_timer(win_delay).timeout.connect(_show_win_if_won)
 		else:
 			show_win()
+
+
+func _update_coins() -> void:
+	coins_lbl.text = str(coins)
+
+
+## Подсказка: совет мастера словами и рамка у комнаты; в карточке — «Ход мастера».
+func show_hint() -> void:
+	if won or mode != "order":
+		return
+	var tp := Hints.tip(lv, board.layout)
+	var text := ""
+	var target := ""
+	if tp["room"] >= 0:
+		target = "room:%d" % tp["room"]
+	match String(tp["kind"]):
+		"wrong":
+			text = tx.t("tip_wrong", {"a": tx.room_name(lv, tp["room"])})
+		"cond":
+			text = tx.t("tip_cond", {"a": tx.room_name(lv, tp["room"]), "c": tx.condition(lv, lv.conditions[tp["cond"]])})
+		"start":
+			text = tx.t("tip_start", {"a": tx.room_name(lv, tp["room"])})
+		_:
+			text = tx.t("tip_none")
+	var can_move: bool = coins >= MASTER_MOVE_COST and tp["kind"] != "none"
+	coach.start([{"target": target, "raw": text}], false, tx.t("ui_master_tip"), tx.t("ui_master_move", {"c": MASTER_MOVE_COST}), can_move)
+	play("pick")
+
+
+## Ход мастера: убрать мешающие неверные комнаты и поставить одну на её место.
+func master_move() -> void:
+	if won or coins < MASTER_MOVE_COST:
+		return
+	var mv := Hints.master_move(lv, board.layout)
+	coach.stop()
+	if mv["room"] < 0:
+		return
+	coins -= MASTER_MOVE_COST
+	hinted = true
+	for k in mv["remove"]:
+		board.remove(k)
+	var p: Dictionary = lv.solution[mv["room"]]
+	board.place(mv["room"], p["x"], p["y"], p["rot"])
+	_update_coins()
+	save_progress()
 
 
 ## 3D-показ готовой квартиры — только по кнопке; при закрытии освобождается.
@@ -596,6 +679,12 @@ func show_win() -> void:
 	win_stars.visible = st > 0
 	win_par.visible = st > 0
 	win_par.text = tx.t("ui_par", {"p": Stars.par(int(last_stat.get("rooms", 0)))})
+	if last_stat.get("hinted", false):
+		win_par.text += " · " + tx.t("ui_hint_capped")
+	var gain := int(last_stat.get("coins", 0))
+	win_coins.text = tx.t("ui_coins_gain", {"n": gain})
+	win_coins.visible = gain > 0
+	_update_coins()
 	win_layer.visible = true
 	if st > 0:
 		win_stars.show_stars(st, win_delay > 0.0 and is_inside_tree())
@@ -641,6 +730,9 @@ func set_lang(l: String) -> void:
 
 func _update_texts() -> void:
 	lang_btn.text = tx.lang.to_upper()
+	hint_btn.text = tx.t("ui_hint")
+	hint_btn.visible = mode == "order"  # в уроках подсказывает наставник
+	_update_coins()
 	chapters_btn.text = tx.t("ui_chapters")
 	undo_btn.text = tx.t("ui_undo")
 	reset_btn.text = tx.t("ui_reset")
@@ -676,6 +768,17 @@ func target_rect(t: String) -> Rect2:
 	if r.size == Vector2.ZERO:
 		return r
 	return Rect2(r.position + board.global_position - global_position, r.size)
+
+
+## Монета, нарисованная кодом (как в «Давлении»: золотые монеты).
+class Coin extends Control:
+	func _init() -> void:
+		custom_minimum_size = Vector2(30, 30)
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	func _draw() -> void:
+		draw_circle(Vector2(15, 15), 13.0, Color("#F2B544"))
+		draw_arc(Vector2(15, 15), 8.0, 0.0, TAU, 24, Color("#B9822A"), 2.5)
 
 
 ## Ряд звёзд, нарисованных кодом (в шрифте нет ★). show_stars(n, true) зажигает
