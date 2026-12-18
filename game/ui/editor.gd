@@ -283,6 +283,8 @@ func _on_slot(s: int) -> void:
 
 
 func save_projects() -> void:
+	if project == null:
+		return
 	_all[slot] = project.to_dict()
 	var f := FileAccess.open(save_path, FileAccess.WRITE)
 	if f:

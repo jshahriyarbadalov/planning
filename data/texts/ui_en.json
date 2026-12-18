@@ -89,6 +89,17 @@
   "ed_hint_windows": "Tap by an outer wall to add or remove a window.",
   "ed_hint_entrance": "Tap by an outer wall to put the front door there.",
   "ed_delete": "Delete",
-  "ed_clear": "Start over"
+  "ed_clear": "Start over",
+  "ui_menu": "Menu",
+  "ui_menu_brand": "MASTER",
+  "ui_menu_title": "Layout",
+  "ui_menu_tag": "The client brings wishes — you plan the flat.",
+  "ui_menu_play": "Play",
+  "ui_menu_continue": "Continue",
+  "ui_menu_lang": "Language: {l}",
+  "ui_sound_on": "Sound: on",
+  "ui_sound_off": "Sound: off",
+  "ui_menu_progress": "Order {n} of {m} · stars: {s}",
+  "ui_menu_hello": "Hello, master!"
  }
 }
