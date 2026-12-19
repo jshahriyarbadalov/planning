@@ -1,0 +1,94 @@
+name: release
+# Релизный AAB «Планировки» для Google Play (Gradle-сборка, targetSdk по умолчанию Godot 4.7). Как в «Давлении».
+# Тег v1.2.3 → AAB с versionName 1.2.3; запуск вручную — 1.0.0-dev.N.
+# Подпись — ключ загрузки из секретов (UPLOAD_KEYSTORE_BASE64, UPLOAD_KEYSTORE_PASSWORD,
+# UPLOAD_KEY_ALIAS). На PR секретов нет — проверочная сборка с временным ключом.
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - export_presets.cfg
+      - project.godot
+      - tools/ci_export_release.sh
+      - .github/workflows/release.yml
+permissions:
+  contents: write
+jobs:
+  aab:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - name: Godot 4.7.2
+        run: sh tools/setup_godot.sh .godot-bin
+      - name: Кэш шаблонов экспорта Android (с исходниками Gradle)
+        id: tpl
+        uses: actions/cache@v4
+        with:
+          path: ~/.local/share/godot/export_templates/4.7.2.stable
+          key: godot-4.7.2-android-templates-src
+      - name: Шаблоны экспорта
+        if: steps.tpl.outputs.cache-hit != 'true'
+        run: |
+          curl -sSL -o tpl.tpz https://github.com/godotengine/godot/releases/download/4.7.2-stable/Godot_v4.7.2-stable_export_templates.tpz
+          D=~/.local/share/godot/export_templates/4.7.2.stable
+          mkdir -p $D
+          unzip -o -q -j tpl.tpz 'templates/android_debug.apk' 'templates/android_release.apk' 'templates/android_source.zip' 'templates/version.txt' -d $D
+          rm tpl.tpz
+      - name: Лицензии Android SDK
+        run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
+      - name: Тесты
+        run: .godot-bin/godot --headless -s tests/run_all.gd
+      - name: Версия
+        id: ver
+        run: |
+          if [ "${GITHUB_REF_TYPE}" = "tag" ]; then N="${GITHUB_REF_NAME#v}"; else N="1.0.0-dev.${GITHUB_RUN_NUMBER}"; fi
+          echo "name=$N" >> "$GITHUB_OUTPUT"
+          echo "code=$((100 + GITHUB_RUN_NUMBER))" >> "$GITHUB_OUTPUT"
+      - name: Экспорт AAB
+        env:
+          UPLOAD_KEYSTORE_BASE64: ${{ secrets.UPLOAD_KEYSTORE_BASE64 }}
+          UPLOAD_KEYSTORE_PASSWORD: ${{ secrets.UPLOAD_KEYSTORE_PASSWORD }}
+          UPLOAD_KEY_ALIAS: ${{ secrets.UPLOAD_KEY_ALIAS }}
+        run: |
+          SUFFIX=""; [ -n "$UPLOAD_KEYSTORE_BASE64" ] || SUFFIX="-check"
+          OUT="$PWD/build/floor-plan-${{ steps.ver.outputs.name }}${SUFFIX}.aab"
+          sh tools/ci_export_release.sh "$PWD/.godot-bin/godot" "$OUT" "${{ steps.ver.outputs.code }}" "${{ steps.ver.outputs.name }}"
+          echo "AAB=$OUT" >> "$GITHUB_ENV"
+      - name: Проверка AAB (targetSdk, пакет, версия)
+        run: |
+          curl -sSL -o bundletool.jar https://github.com/google/bundletool/releases/download/1.17.2/bundletool-all-1.17.2.jar
+          java -jar bundletool.jar dump manifest --bundle "$AAB" > manifest.xml
+          grep -o 'package="[^"]*"\|android:versionCode="[^"]*"\|android:versionName="[^"]*"\|android:targetSdkVersion="[^"]*"\|android:minSdkVersion="[^"]*"' manifest.xml
+          grep -q 'package="com.planirovka.app"' manifest.xml
+          grep -q 'android:targetSdkVersion="3[6-9]"' manifest.xml
+      - name: Проверка AAB (название по языку телефона — config/name_localized)
+        run: |
+          java -jar bundletool.jar dump resources --bundle "$AAB" --resource=string/godot_project_name_string --values > names.txt
+          cat names.txt
+          grep -q '(default) - \[STR\] "Floor Plan"' names.txt
+          grep -q 'locale: "ru" - \[STR\] "Планировка"' names.txt
+          grep -q 'locale: "az" - \[STR\] "Layihələndirmə"' names.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: floor-plan-aab
+          path: build/*.aab
+      - name: Релиз GitHub с AAB (только для тега и только подписанный ключом загрузки)
+        if: github.ref_type == 'tag' && !contains(env.AAB, '-check')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # релиз мог создать человек в интерфейсе GitHub (тогда тег появился вместе с ним) —
+          # просто прикрепляем файл; иначе создаём релиз сами
+          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+            gh release upload "$GITHUB_REF_NAME" "$AAB" --clobber
+          else
+            gh release create "$GITHUB_REF_NAME" "$AAB" --target "$GITHUB_SHA" \
+              --title "Floor Plan · Планировка ${GITHUB_REF_NAME#v}" \
+              --notes "AAB для Google Play (подписан ключом загрузки). versionCode ${{ steps.ver.outputs.code }}."
+          fi
