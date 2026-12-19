@@ -67,6 +67,13 @@ jobs:
           grep -o 'package="[^"]*"\|android:versionCode="[^"]*"\|android:versionName="[^"]*"\|android:targetSdkVersion="[^"]*"\|android:minSdkVersion="[^"]*"' manifest.xml
           grep -q 'package="com.planirovka.app"' manifest.xml
           grep -q 'android:targetSdkVersion="3[6-9]"' manifest.xml
+      - name: Проверка AAB (название по языку телефона — config/name_localized)
+        run: |
+          java -jar bundletool.jar dump resources --bundle "$AAB" --resource=string/godot_project_name_string --values > names.txt
+          cat names.txt
+          grep -q 'Планировка' names.txt
+          grep -q 'Floor Plan' names.txt
+          grep -q 'Layihələndirmə' names.txt
       - uses: actions/upload-artifact@v4
         with:
           name: floor-plan-aab
