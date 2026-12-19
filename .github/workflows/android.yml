@@ -10,7 +10,7 @@ on:
 permissions:
   contents: write
 concurrency:
-  group: android
+  group: android-${{ github.ref }}  # своя очередь у каждой ветки и PR: сборки не отменяют друг друга
   cancel-in-progress: true
 jobs:
   apk:
