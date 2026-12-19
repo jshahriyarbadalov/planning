@@ -45,5 +45,17 @@ sed -i -e "/^\[preset.2.options\]/,\$ s/^version\/code=.*/version\/code=$CODE/" 
 rm -rf android
 "$GODOT" --headless --install-android-build-template --export-release "Android Release" "$OUT"
 test -f "$OUT"
+# Названия под значком по языку пишет Godot из config/name_localized, но только для
+# своего списка языков — азербайджанского там нет. Кладём values-az в шаблон сами
+# и собираем ещё раз (шаблон уже стоит, Godot его не перезаписывает).
+AZ=$(sed -n 's/^"az": "\(.*\)",\{0,1\}$/\1/p' project.godot | head -1)
+if [ -n "$AZ" ]; then
+  mkdir -p android/build/res/values-az
+  printf '<?xml version="1.0" encoding="utf-8"?>\n<resources>\n\t<string name="godot_project_name_string">%s</string>\n</resources>\n' "$AZ" \
+    > android/build/res/values-az/godot_project_name_string.xml
+  rm -f "$OUT"
+  "$GODOT" --headless --export-release "Android Release" "$OUT"
+  test -f "$OUT"
+fi
 rm -f "$KS"
 echo "AAB: $OUT"

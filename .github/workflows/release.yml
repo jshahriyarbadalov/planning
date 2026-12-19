@@ -71,9 +71,9 @@ jobs:
         run: |
           java -jar bundletool.jar dump resources --bundle "$AAB" --resource=string/godot_project_name_string --values > names.txt
           cat names.txt
-          grep -q 'Планировка' names.txt
-          grep -q 'Floor Plan' names.txt
-          grep -q 'Layihələndirmə' names.txt
+          grep -q '(default) - \[STR\] "Floor Plan"' names.txt
+          grep -q 'locale: "ru" - \[STR\] "Планировка"' names.txt
+          grep -q 'locale: "az" - \[STR\] "Layihələndirmə"' names.txt
       - uses: actions/upload-artifact@v4
         with:
           name: floor-plan-aab
