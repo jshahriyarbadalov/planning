@@ -110,7 +110,8 @@ planning/
 - пресет «Android Release»: Gradle → AAB, пакет **`com.planirovka.app`** (решение до первой загрузки в Play — потом не меняется), armv7 + arm64, только вибрация, монохромная иконка (Android 13+), имя по языку из `config/name_localized`;
 - `release.yml`: тег `v1.2.3` → AAB `floor-plan-1.2.3.aab` в релизе GitHub; вручную — `1.0.0-dev.N`; versionCode = 100 + номер запуска; проверка манифеста bundletool (пакет, targetSdk ≥ 36);
 - ключ загрузки — только в секретах GitHub: `UPLOAD_KEYSTORE_BASE64`, `UPLOAD_KEYSTORE_PASSWORD`, `UPLOAD_KEY_ALIAS`; без них сборка проверочная (`-check`, в Play не грузить);
-- `android/` (шаблон Gradle) в .gitignore.
+- `android/` (шаблон Gradle) в .gitignore;
+- название под значком: по умолчанию «Floor Plan», ru — «Планировка», az — «Layihələndirmə». Godot пишет названия только для своего списка языков — az там нет, поэтому `ci_export_release.sh` кладёт `values-az` в шаблон и собирает второй раз; release.yml проверяет все три в AAB (bundletool).
 **Нужно от владельца:** создать ключ загрузки на Mac и положить три секрета в репо planning.
 
 ### P-17. Релизные правила: этажи по прогрессу — сделано
