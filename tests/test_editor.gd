@@ -125,6 +125,7 @@ func test_from_house_and_3d() -> bool:
 	if g.board == null:
 		g._ready()
 	g.set_lang("ru")
+	g.order = 10  # «Свой проект» открывается после 1-го этажа
 	g.chapters_btn.pressed.emit()
 	check_eq(g.picker_project.text, "Свой проект", "кнопка в доме")
 	g.picker_project.pressed.emit()

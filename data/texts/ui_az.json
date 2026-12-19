@@ -100,6 +100,9 @@
   "ui_sound_on": "Səs: açıq",
   "ui_sound_off": "Səs: bağlı",
   "ui_menu_progress": "Sifariş {n} / {m} · ulduz: {s}",
-  "ui_menu_hello": "Salam, usta!"
+  "ui_menu_hello": "Salam, usta!",
+  "ui_floor_locked": "Mərtəbə {n} hələ tikilir — əvvəlcə aşağıdakılara köçün.",
+  "ui_project_locked": "Öz layihəm · mərtəbə 1-dən sonra",
+  "ui_project_unlocked": "«Öz layihəm» açıldı — öz mənzilinin maketini çək!"
  }
 }

@@ -100,6 +100,9 @@
   "ui_sound_on": "Sound: on",
   "ui_sound_off": "Sound: off",
   "ui_menu_progress": "Order {n} of {m} · stars: {s}",
-  "ui_menu_hello": "Hello, master!"
+  "ui_menu_hello": "Hello, master!",
+  "ui_floor_locked": "Floor {n} is still being built — move in the floors below first.",
+  "ui_project_locked": "My project · after floor 1",
+  "ui_project_unlocked": "«My project» is open — draw a mock-up of your own flat!"
  }
 }
