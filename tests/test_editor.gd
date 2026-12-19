@@ -139,6 +139,10 @@ func test_from_house_and_3d() -> bool:
 	check(g.house3d != null, "3D открыт")
 	check(g.house3d.z_index > e.z_index, "3D поверх редактора")
 	check_eq(g.house3d.lv.rooms.size(), 1, "в 3D — комната проекта")
+	if g.house3d.world == null:
+		g.house3d._ready()
+	var tg: Vector3 = g.house3d._target
+	check(tg.x < 0.0 and tg.z < 0.0, "камера крутится вокруг комнаты в левом верхнем углу плана, а не центра пустого плана: %s" % tg)
 	g.house3d.close()
 	e.btn_close.pressed.emit()
 	check(g.editor == null, "редактор закрыт")
