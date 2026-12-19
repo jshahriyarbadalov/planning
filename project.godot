@@ -2,6 +2,11 @@ config_version=5
 
 [application]
 config/name="Планировка"
+config/name_localized={
+"az": "Layihələndirmə",
+"en": "Floor Plan",
+"ru": "Планировка"
+}
 run/main_scene="res://game/ui/game.tscn"
 config/icon="res://assets/icons/icon_192.png"
 config/quit_on_go_back=false

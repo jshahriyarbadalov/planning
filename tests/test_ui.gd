@@ -683,3 +683,19 @@ func test_main_menu() -> bool:
 	check(not g2.sound, "звук выключен и после перезапуска")
 	_free(g2)
 	return ok()
+
+
+
+## Название игры на трёх языках; длинное азербайджанское влезает в меню.
+func test_game_title_langs() -> bool:
+	var g := _make()
+	g.show_menu()
+	var want := {"ru": "Планировка", "en": "Floor Plan", "az": "Layihələndirmə"}
+	for l in want:
+		g.set_lang(l)
+		check_eq(g.menu_title.text, want[l], "название: " + l)
+		var fs: int = g.menu_title.get_theme_font_size("font_size")
+		var w: float = g.menu_title.get_theme_font("font").get_string_size(g.menu_title.text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+		check(w <= 600.0, "%s: влезает (%d px, шрифт %d)" % [l, int(w), fs])
+	_free(g)
+	return ok()
