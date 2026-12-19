@@ -296,7 +296,8 @@ func layout_layers() -> void:
 			c.size = size
 
 
-## Выбор главы — для проверки прототипа на телефоне все главы открыты.
+## Выбор главы — это дом (P-12). Открыты построенные этажи: пройденные главы и
+## текущая (P-17); выше — чертёж, туда нельзя.
 func _build_picker() -> void:
 	picker_layer = CenterContainer.new()
 	picker_layer.z_index = 20  # выше лица клиента
@@ -350,9 +351,9 @@ func open_picker(celebrate: int = 0) -> void:
 		play("win")
 	else:
 		picker_title.text = tx.t("ui_house")
-	picker_sub.text = tx.t("ui_pick_chapter")
+	picker_sub.text = tx.t("ui_project_unlocked") if celebrate == 1 else tx.t("ui_pick_chapter")
+	_update_project_buttons()
 	picker_tutorial.text = tx.t("ui_tutorial")
-	picker_project.text = tx.t("ui_project")
 	picker_close.text = tx.t("ui_close")
 	picker_layer.visible = true
 
@@ -365,20 +366,40 @@ func chapter_stars(ch: int) -> int:
 	return n
 
 
+## Этаж открыт: построен — пройденные главы и текущая.
+func floor_open(ch: int) -> bool:
+	return ch >= 1 and ch <= mini(order / 10 + 1, 20)
+
+
+## «Свой проект» — награда за заселённый 1-й этаж.
+func project_open() -> bool:
+	return order >= 10
+
+
 func pick_chapter(ch: int) -> void:
-	picker_layer.visible = false
-	menu_return = false
-	var j := clampi((ch - 1) * 10, 0, maxi(0, orders.size() - 1))
 	if orders.is_empty():
 		return
-	load_order(j)
+	if not floor_open(ch):
+		building.refuse(ch)
+		picker_sub.text = tx.t("ui_floor_locked", {"n": ch})
+		play("unhappy", 1.2)
+		return
+	picker_layer.visible = false
+	menu_return = false
+	# первый несданный заказ этажа (не дальше пройденного); всё сдано — с начала
+	var j := (ch - 1) * 10
+	for k in range((ch - 1) * 10, mini(ch * 10, orders.size())):
+		if not best_stars.has(str(k)) and k <= order:
+			j = k
+			break
+	load_order(clampi(j, 0, orders.size() - 1))
 
 
 ## «Свой проект»: редактор макета поверх игры; 3D — тем же показом.
 func open_project() -> void:
-	picker_layer.visible = false
-	if editor != null:
+	if editor != null or not project_open():
 		return
+	picker_layer.visible = false
 	editor = ProjectEditor.new()
 	editor.setup(tx, project_path)
 	editor.z_index = 40
@@ -1000,6 +1021,15 @@ func _build_menu() -> void:
 	menu_layer.visible = false
 
 
+## «Свой проект» закрыт до заселения 1-го этажа — кнопки серые, с пояснением.
+func _update_project_buttons() -> void:
+	var t: String = tx.t("ui_project") if project_open() else tx.t("ui_project_locked")
+	for b in [picker_project, menu_project]:
+		if b != null:
+			b.text = t
+			b.disabled = not project_open()
+
+
 func _update_menu_texts() -> void:
 	if menu_layer == null:
 		return
@@ -1015,7 +1045,7 @@ func _update_menu_texts() -> void:
 	var fresh := lesson == 0 and order == 0
 	menu_play.text = tx.t("ui_menu_play" if fresh else "ui_menu_continue")
 	menu_house.text = tx.t("ui_chapters")
-	menu_project.text = tx.t("ui_project")
+	_update_project_buttons()
 	menu_tutorial.text = tx.t("ui_tutorial")
 	lang_btn.text = tx.t("ui_menu_lang", {"l": tx.lang.to_upper()})
 	sound_btn.text = tx.t("ui_sound_on" if sound else "ui_sound_off")
@@ -1074,7 +1104,7 @@ func toggle_sound() -> void:
 	sound = not sound
 	save_progress()
 	_update_menu_texts()
-	play("place")
+	play("snap")
 
 
 ## «Назад» (Android): закрыть верхний слой; в игре — меню; в меню — выйти.

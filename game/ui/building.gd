@@ -30,6 +30,8 @@ var progress := 0      ## пройдено заказов по порядку
 var current := -1      ## текущий заказ или -1
 var seeds: Array = []  ## по заказу: seed клиента
 var celebrate_floor := 0
+var refused_floor := 0     ## этаж-чертёж, на который нажали: мигает красным
+var _refuse_t := -10.0
 var _t0 := 0.0
 
 
@@ -62,6 +64,12 @@ func floor_stars(ch: int) -> int:
 	for j in range((ch - 1) * PER_FLOOR, ch * PER_FLOOR):
 		n += int(stars.get(str(j), 0))
 	return n
+
+
+func refuse(ch: int) -> void:
+	refused_floor = ch
+	_refuse_t = _now()
+	queue_redraw()
 
 
 func floor_text(ch: int) -> String:
@@ -155,6 +163,10 @@ func _draw() -> void:
 			var st := floor_text(ch)
 			_draw_star(Vector2(fr.end.x + 22, fr.position.y + fr.size.y * 0.5), 8.0, GOLD if floor_stars(ch) > 0 else MUTED)
 			draw_string(font, Vector2(fr.end.x + 34, y), st, HORIZONTAL_ALIGNMENT_LEFT, -1, 17, MUTED)
+	# нажали на чертёж — этаж ещё не построен
+	if refused_floor > 0 and _now() - _refuse_t < 0.5:
+		var fr := floor_rect(refused_floor)
+		draw_rect(Rect2(fr.position.x - 8, fr.position.y, fr.size.x + 16, fr.size.y), Color("#E0533D"), false, 3.0)
 	# праздник: этаж заселён
 	if celebrate_floor > 0 and t < 2.4:
 		var fr := floor_rect(celebrate_floor)

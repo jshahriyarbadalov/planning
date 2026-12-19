@@ -271,6 +271,7 @@ func test_stats_on_win() -> bool:
 
 func test_chapter_picker() -> bool:
 	var g := _make()
+	g.order = 70  # построено 8 этажей
 	check_eq(g.chapters_btn.text, "Дом", "кнопка дома")
 	g.chapters_btn.pressed.emit()
 	check(g.picker_layer.visible, "дом открыт")
@@ -642,11 +643,15 @@ func test_house_floor_moved_in() -> bool:
 ## обратно в меню; «Меню» в игре; звук сохраняется; «Назад» — по слоям.
 func test_main_menu() -> bool:
 	var g := _make()
+	g.order = 10  # 1-й этаж заселён: открыты 2-й этаж и «Свой проект»
 	g.show_menu()
 	check(g.menu_layer.visible, "меню открыто")
 	check(g.menu_layer.z_index > g.picker_layer.z_index, "меню поверх окон игры")
 	check_eq(g.menu_title.text, "Планировка", "название")
+	g.order = 0
+	g._update_menu_texts()
 	check_eq(g.menu_play.text, "Играть", "новичку — «Играть»")
+	g.order = 10
 	check_eq(g.menu_face.bubble_text, "Здравствуйте, мастер!", "клиент здоровается")
 	g.menu_house.pressed.emit()
 	check(not g.menu_layer.visible and g.picker_layer.visible, "дом открыт из меню")
@@ -697,5 +702,49 @@ func test_game_title_langs() -> bool:
 		var fs: int = g.menu_title.get_theme_font_size("font_size")
 		var w: float = g.menu_title.get_theme_font("font").get_string_size(g.menu_title.text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
 		check(w <= 600.0, "%s: влезает (%d px, шрифт %d)" % [l, int(w), fs])
+	_free(g)
+	return ok()
+
+
+## Все звуки, которые зовёт игра, существуют (в тестах звук выключен — иначе не видно).
+func test_sound_names_exist() -> bool:
+	const Sfx = preload("res://game/ui/sfx.gd")
+	var src := FileAccess.get_file_as_string("res://game/ui/game.gd")
+	var re := RegEx.create_from_string('play\\("([a-z_]+)"')
+	var seen := {}
+	for m in re.search_all(src):
+		seen[m.get_string(1)] = true
+	check(seen.size() >= 5, "нашли вызовы звуков: %d" % seen.size())
+	for n in seen:
+		check(Sfx.NAMES.has(n), "звук «%s» есть в Sfx" % n)
+	return ok()
+
+
+## Релиз: этажи открываются по прогрессу, «Свой проект» — после 1-го этажа.
+func test_floors_and_project_unlock() -> bool:
+	var g := _make()
+	g.skip_tutorial()
+	g.open_picker()
+	check(g.floor_open(1) and not g.floor_open(2), "в начале открыт только 1-й этаж")
+	check(g.picker_project.disabled, "«Свой проект» закрыт")
+	check_eq(g.picker_project.text, "Свой проект · после 1-го этажа", "с пояснением")
+	g.pick_chapter(3)
+	check(g.picker_layer.visible, "на чертёж нельзя — дом остаётся")
+	check_eq(g.building.refused_floor, 3, "этаж мигает")
+	check(g.picker_sub.text.begins_with("Этаж 3 ещё строится"), "пояснение")
+	g.open_project()
+	check(g.editor == null, "закрытый проект не открывается")
+	g.best_stars["0"] = 3
+	g.best_stars["1"] = 2
+	g.order = 2
+	g.pick_chapter(1)
+	check_eq(g.idx, 2, "этаж открывается на первом несданном заказе")
+	g.order = 10
+	g.open_picker(1)
+	check(g.floor_open(2) and not g.floor_open(3), "заселили 1-й — открыт 2-й")
+	check(not g.picker_project.disabled, "«Свой проект» открыт")
+	check(g.picker_sub.text.contains("Свой проект"), "сказали об этом на празднике")
+	g.order = 200
+	check(g.floor_open(20), "в конце открыт весь дом")
 	_free(g)
 	return ok()
