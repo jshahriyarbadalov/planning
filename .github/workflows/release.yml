@@ -65,7 +65,7 @@ jobs:
           curl -sSL -o bundletool.jar https://github.com/google/bundletool/releases/download/1.17.2/bundletool-all-1.17.2.jar
           java -jar bundletool.jar dump manifest --bundle "$AAB" > manifest.xml
           grep -o 'package="[^"]*"\|android:versionCode="[^"]*"\|android:versionName="[^"]*"\|android:targetSdkVersion="[^"]*"\|android:minSdkVersion="[^"]*"' manifest.xml
-          grep -q 'package="com.planirovka.app"' manifest.xml
+          grep -q 'package="com.badalov.planirovka"' manifest.xml
           grep -q 'android:targetSdkVersion="3[6-9]"' manifest.xml
       - name: Проверка AAB (название по языку телефона — config/name_localized)
         run: |

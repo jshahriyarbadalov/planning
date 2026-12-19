@@ -55,7 +55,7 @@ func test_release_preset() -> bool:
 	var opt := sec + ".options"
 	check_eq(cf.get_value(opt, "gradle_build/use_gradle_build"), true, "Gradle")
 	check_eq(cf.get_value(opt, "gradle_build/export_format"), 1, "формат AAB")
-	check_eq(cf.get_value(opt, "package/unique_name"), "com.planirovka.app", "пакет релиза")
+	check_eq(cf.get_value(opt, "package/unique_name"), "com.badalov.planirovka", "пакет релиза")
 	check(cf.get_value(opt, "package/unique_name") != cf.get_value("preset.1.options", "package/unique_name"), "пакет не как у прототипа")
 	check_eq(cf.get_value(opt, "package/name"), "", "имя — из config/name и name_localized")
 	check_eq(cf.get_value(opt, "package/signed"), true, "подписан")

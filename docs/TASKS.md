@@ -105,6 +105,9 @@ planning/
 **Риски:** первое нажатие может дёрнуться (компиляция шейдеров, особенно в вебе) — показать короткую заставку «строим…» на время подготовки; low-poly кодом будет простым — стиль «игрушечный домик», а не реализм.
 **Запасной вариант:** «ложное 3D» — изометрия, нарисованная в 2D (стены — параллелограммы). Дешевле, но без облёта камеры и вращения пальцем.
 
+### P-20. Пакет релиза — `com.badalov.planirovka` — сделано
+Решение владельца: релизный пакет `com.badalov.planirovka` (было `com.planirovka.app`). Прототип остаётся `com.badalov.planning` — на телефоне стоят рядом. Поменяно в пресете, проверке AAB (release.yml), тесте, политике конфиденциальности и PLAY_CONSOLE.md.
+
 ### P-19. Материалы для Google Play — сделано
 По образцу «Давления» — папка `store/`:
 - `PRIVACY.md` (ru/en/az): данных не собираем, рекламы и интернета нет, только вибрация; URL — файл в репо на develop;
@@ -116,7 +119,7 @@ planning/
 
 ### P-18. Релизная сборка AAB для Google Play — сделано
 Как в «Давлении» (release.yml, tools/ci_export_release.sh).
-- пресет «Android Release»: Gradle → AAB, пакет **`com.planirovka.app`** (решение до первой загрузки в Play — потом не меняется), armv7 + arm64, только вибрация, монохромная иконка (Android 13+), имя по языку из `config/name_localized`;
+- пресет «Android Release»: Gradle → AAB, пакет **`com.badalov.planirovka`** (решение владельца 19.12, см. P-20; после первой загрузки в Play не меняется), armv7 + arm64, только вибрация, монохромная иконка (Android 13+), имя по языку из `config/name_localized`;
 - `release.yml`: тег `v1.2.3` → AAB `floor-plan-1.2.3.aab` в релизе GitHub; вручную — `1.0.0-dev.N`; versionCode = 100 + номер запуска; проверка манифеста bundletool (пакет, targetSdk ≥ 36);
 - ключ загрузки — только в секретах GitHub: `UPLOAD_KEYSTORE_BASE64`, `UPLOAD_KEYSTORE_PASSWORD`, `UPLOAD_KEY_ALIAS`; без них сборка проверочная (`-check`, в Play не грузить);
 - `android/` (шаблон Gradle) в .gitignore;
