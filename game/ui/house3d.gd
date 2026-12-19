@@ -37,6 +37,7 @@ var _t0 := 0.0
 var _yaw := 0.0
 var _pitch := 1.45           ## от горизонта: 1.45 — почти сверху, как чертёж
 var _dist := 8.0
+var _target := Vector3.ZERO  ## центр комнат: Г-образный план крутится вокруг себя, а не пустого угла
 var _auto := true
 var _drag := false
 
@@ -121,14 +122,21 @@ func _build_world() -> void:
 	_dist = Vector2(lv.w, lv.h).length() * 0.5 / tan(deg_to_rad(cam.fov / 2.0)) * 1.12 + 0.8
 
 	var m := HouseModel.build(lv, layout)
+	var mass := 0.0
+	var centroid := Vector3.ZERO
 	# подложка чертежа под каждой клеткой квартиры
 	for i in lv.w * lv.h:
 		if lv.cells[i] != PlanLevel.OUT:
 			_box(Vector3(i % lv.w + 0.5, -0.03, i / lv.w + 0.5), Vector3(1.0, 0.04, 1.0), Board.PLAN)
 	for f in m["floors"]:
 		var r: Rect2i = f["rect"]
+		var area := float(r.size.x * r.size.y)
+		mass += area
+		centroid += (_to3(r.position.x + r.size.x / 2.0, r.position.y + r.size.y / 2.0)) * area
 		var col: Color = Board.ROOM_COLORS.get(f["type"], Color.WHITE)
 		_box(Vector3(r.position.x + r.size.x / 2.0, 0.02, r.position.y + r.size.y / 2.0), Vector3(r.size.x - 0.02, 0.04, r.size.y - 0.02), col)
+	if mass > 0.0:
+		_target = centroid / mass
 	for s in m["walls"]:
 		_wall(s, 0.0, WALL_H if not s["inner"] else WALL_H * 0.85, WALL_IN if s["inner"] else WALL)
 	for s in m["windows"]:
@@ -241,8 +249,8 @@ func _update_camera() -> void:
 	if cam == null:
 		return
 	var off := Vector3(0, sin(_pitch) * _dist, cos(_pitch) * _dist).rotated(Vector3.UP, _yaw)
-	cam.position = off
-	cam.look_at(Vector3.ZERO, Vector3.UP)
+	cam.position = _target + off
+	cam.look_at(_target, Vector3.UP)
 
 
 func _gui_input(e: InputEvent) -> void:
