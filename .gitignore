@@ -11,3 +11,5 @@ build/
 
 # шаблон Gradle-сборки Android ставится в CI
 android/
+# шаблон Gradle-сборки Android (ставит CI: tools/ci_export_release.sh)
+android/
